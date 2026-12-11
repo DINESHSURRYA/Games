@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON BALL BLITZ — Hyper Multiball Brick-Breaker Arcade</title>
+    <meta name="description" content="Aim, fire 100+ glowing balls, smash armored bosses, pick game-breaking roguelike perks, and unleash live streamer chaos! Built for YouTube Live & Shorts.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="cyber" data-layout="studio">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="glow-blob blob-1"></div>
+        <div class="glow-blob blob-2"></div>
+        <div class="glow-blob blob-3"></div>
+    </div>
+
+    <div class="app-shell">
+        <!-- Top Studio Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">⚡</div>
+                <div class="brand-text">
+                    <h1>NEON BALL <span class="brand-accent">BLITZ</span></h1>
+                    <p id="themeTagline">Multiball Brick-Breaker Overdrive!</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="endless" title="Climb endless waves with Bosses & Roguelike Perks!">
+                    <span>🏆</span> Endless
+                </button>
+                <button class="mode-pill" data-mode="swarm" title="Start immediately with 25 Balls & massive brick walls — instant Shorts action!">
+                    <span>🔥</span> 25-Ball Swarm
+                </button>
+                <button class="mode-pill" data-mode="bossrush" title="Armored Boss Waves every 2 turns + bonus Perk drops!">
+                    <span>👑</span> Boss Rush
+                </button>
+            </div>
+
+            <!-- Utility Controls -->
+            <div class="header-tools">
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span>📱</span>
+                    <span id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Cycle Neon Theme [T]">
+                    <span id="themeBtnIcon">⚡</span>
+                    <span id="themeBtnName">Cyber</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute [M]">🔊</button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Arena -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Active Build Perks + Tactical Power-Ups -->
+            <aside class="side-panel left-panel">
+                <section class="glass-card build-card">
+                    <div class="card-head">
+                        <h3>⚡ Active Build</h3>
+                        <span class="pill-mini accent" id="nextPerkPill">Perk @ W4</span>
+                    </div>
+                    <div class="build-stats-row">
+                        <div class="b-stat">
+                            <span>BALLS</span>
+                            <strong id="buildBallsVal" class="cyan">6</strong>
+                        </div>
+                        <div class="b-stat">
+                            <span>DMG/HIT</span>
+                            <strong id="buildDmgVal" class="gold">1</strong>
+                        </div>
+                        <div class="b-stat">
+                            <span>CRIT %</span>
+                            <strong id="buildCritVal" class="pink">0%</strong>
+                        </div>
+                    </div>
+                    <div class="perk-chips" id="activePerkChips">
+                        <span class="perk-empty">Reach Wave 4 or defeat a Boss to unlock Roguelike Perks!</span>
+                    </div>
+                </section>
+
+                <!-- Tactical Power-Ups -->
+                <section class="glass-card power-card">
+                    <div class="card-head">
+                        <h3>💣 Tactical Powers</h3>
+                        <span class="pill-mini">CLUTCH</span>
+                    </div>
+                    <div class="power-list">
+                        <button class="power-btn" id="powerNukeBtn" data-power="nuke" title="Blasts the lowest dangerous brick row! [Q]">
+                            <div class="power-left">
+                                <span class="power-ico">💣</span>
+                                <div class="power-meta">
+                                    <strong>Row Nuke</strong>
+                                    <small>Vaporize lowest row <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-badge" id="nukeCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerDoubleBtn" data-power="doubleVolley" title="Fire 2X your ball count on this turn! [W]">
+                            <div class="power-left">
+                                <span class="power-ico">🔀</span>
+                                <div class="power-meta">
+                                    <strong>2X Volley</strong>
+                                    <small>Double balls next shot <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-badge" id="doubleCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerPlasmaBtn" data-power="plasma" title="Supercharge all balls to 2X damage this volley! [E]">
+                            <div class="power-left">
+                                <span class="power-ico">🔥</span>
+                                <div class="power-meta">
+                                    <strong>Plasma 2X</strong>
+                                    <small>2X burn damage turn <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-badge" id="plasmaCount">2</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA -->
+            <section class="arena-column">
+                <!-- Score / Wave / Ball Count Strip -->
+                <div class="hud-strip">
+                    <div class="hud-box">
+                        <span class="hud-lbl">WAVE</span>
+                        <strong class="hud-val cyan" id="waveValue">1</strong>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-lbl">SCORE</span>
+                        <strong class="hud-val" id="scoreValue">0</strong>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-lbl">BEST</span>
+                        <strong class="hud-val gold" id="bestScoreValue">0</strong>
+                    </div>
+                    <div class="hud-box balls-box">
+                        <span class="hud-lbl">VOLLEY</span>
+                        <strong class="hud-val pink" id="volleyBallsValue">×6</strong>
+                    </div>
+                </div>
+
+                <!-- Live Volley Action Bar (Speed Toggle + Recall + Active Modifiers) -->
+                <div class="volley-strip">
+                    <div class="volley-status" id="volleyStatus">🎯 AIM &amp; CLICK TO LAUNCH!</div>
+                    <div class="volley-actions">
+                        <button class="mini-act-btn" id="speedToggleBtn" title="Cycle Volley Speed (1X / 2X / 3X) [S]">⚡ 1X</button>
+                        <button class="mini-act-btn recall-btn hidden" id="recallBtn" title="Instantly recall all bouncing balls [Space]">⬇ RECALL</button>
+                    </div>
+                </div>
+
+                <!-- Main Physics Canvas Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Danger Floor Pill -->
+                    <div class="danger-pill hidden" id="dangerPill">
+                        ⚠️ DANGER ROW — CLEAR OR NUKE!
+                    </div>
+
+                    <!-- Combo Counter Badge -->
+                    <div class="combo-pill hidden" id="comboPill">
+                        🔥 <span id="comboCountVal">12</span> HITS!
+                    </div>
+
+                    <!-- ROGUELIKE PERK PICKER OVERLAY -->
+                    <div class="overlay-screen hidden" id="perkOverlay">
+                        <div class="perk-modal">
+                            <div class="perk-kicker">⚡ LEVEL UP — CHOOSE YOUR UPGRADE ⚡</div>
+                            <h2 id="perkModalTitle">PICK 1 BROKEN PERK!</h2>
+                            <div class="perk-cards" id="perkCardsContainer">
+                                <!-- 3 dynamic perk cards -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GAME OVER OVERLAY -->
+                    <div class="overlay-screen hidden" id="gameOverOverlay">
+                        <div class="gameover-card">
+                            <div class="go-emoji" id="goEmoji">💥</div>
+                            <h2 id="goTitle">BREACH DETECTED!</h2>
+                            <p class="go-sub" id="goSubtitle">The neon wall reached the launch floor.</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-box">
+                                    <span>WAVE REACHED</span>
+                                    <strong class="cyan" id="finalWaveVal">1</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>FINAL SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>PEAK VOLLEY</span>
+                                    <strong class="pink" id="finalBallsVal">6</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>MAX COMBO</span>
+                                    <strong class="gold" id="finalComboVal">0</strong>
+                                </div>
+                            </div>
+
+                            <div class="record-banner hidden" id="newRecordBanner">
+                                🏆 NEW HIGH SCORE RECORD! 🏆
+                            </div>
+
+                            <button class="play-again-btn" id="playAgainBtn">
+                                🚀 PLAY AGAIN <kbd>R</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shorts-Only Quick Action Bar -->
+                <div class="shorts-quick-bar">
+                    <button class="sq-btn" data-power="nuke">💣 Nuke <b id="sqNuke">2</b></button>
+                    <button class="sq-btn" data-power="doubleVolley">🔀 2X <b id="sqDouble">2</b></button>
+                    <button class="sq-btn" data-power="plasma">🔥 Burn <b id="sqPlasma">2</b></button>
+                    <button class="sq-btn" id="sqThemeBtn">🎨 Theme</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Telemetry + YouTube Live Streamer Chaos Deck + Feed -->
+            <aside class="side-panel right-panel">
+                <section class="glass-card tele-card">
+                    <div class="card-head">
+                        <h3>📊 Run Telemetry</h3>
+                        <span class="pill-mini" id="bestWavePill">Best W1</span>
+                    </div>
+                    <div class="tele-grid">
+                        <div class="tele-box">
+                            <span>Bricks Broken</span>
+                            <strong id="statBroken">0</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Bosses Slain</span>
+                            <strong id="statBosses" class="gold">0</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Best Volley</span>
+                            <strong id="statBestCombo" class="pink">0</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Perks Stacked</span>
+                            <strong id="statPerks" class="cyan">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- YouTube Live Streamer Chaos Deck -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">React to YouTube Live chat &amp; Likes anytime with keys <kbd>1</kbd>–<kbd>5</kbd>!</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="ballstorm" title="Viewer Like Bonus: +10 Permanent Balls! [1]">
+                            <span>🌀</span> +10 Balls <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="meteors" title="Rain 6 Explosive Meteors onto random bricks! [2]">
+                            <span>☄️</span> Meteors <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="freeze" title="Freeze brick descent for 2 full waves! [3]">
+                            <span>❄️</span> Freeze <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="sweep" title="Fire twin laser beams across the lowest 2 rows! [4]">
+                            <span>⚡</span> Sweep <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="miniboss" title="Chat Dare: Spawn a Golden Treasure Boss (+8 Balls if broken!) [5]">
+                            <span>👑</span> Spawn Treasure Boss <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Highlight Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>🔥 Live Highlights</h3>
+                        <span class="pill-mini">FEED</span>
+                    </div>
+                    <ul class="highlight-feed" id="highlightFeed"></ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Mouse / Touch</strong> Aim &amp; Shoot</span>
+            <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Fine Aim</span>
+            <span><kbd>Space</kbd> Fire / Recall</span>
+            <span><kbd>S</kbd> Speed 1X-3X</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
+            <span><kbd>1</kbd>-<kbd>5</kbd> Live Chaos</span>
+            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>T</kbd> Theme</span>
+        </footer>
+    </div>
+
+    <script src="js/themes.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

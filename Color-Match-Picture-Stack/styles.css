@@ -1,0 +1,2703 @@
+/* ==========================================================================
+   COLOR MATCH & PICTURE STACK PUZZLE - MODERN RESPONSIVE STYLES
+   Tactile Woodcraft & Gym Plate Stack Aesthetic
+   ========================================================================== */
+
+:root {
+    /* Color Palette - Default Artisan Woodcraft */
+    --bg-primary: #1e130c;
+    --bg-secondary: #2c1b10;
+    --bg-gradient: radial-gradient(circle at 50% 30%, #3a2417 0%, #1a0f0a 80%, #0d0705 100%);
+    
+    --wood-base-top: #854d27;
+    --wood-base-face: #5c3418;
+    --wood-base-shadow: #321c0e;
+    --wood-grain-highlight: rgba(255, 235, 200, 0.15);
+    
+    --rod-color: #d1b894;
+    --rod-gradient: linear-gradient(90deg, #b0936f 0%, #ecd9be 40%, #ffffff 55%, #a68863 100%);
+    --rod-cap: #eab308;
+    --rod-cap-gradient: linear-gradient(135deg, #fef08a, #ca8a04, #854d0e);
+    
+    --accent-gold: #f59e0b;
+    --accent-glow: rgba(245, 158, 11, 0.4);
+    
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    
+    --glass-bg: rgba(30, 20, 15, 0.75);
+    --glass-border: rgba(217, 119, 6, 0.25);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+
+    --bead-size: 52px;
+    --bead-height: 40px;
+    --bead-spacing: 9px; /* Generous extra space in between beads as requested! */
+    --rod-height: 380px;
+    --rod-width: 12px;
+    
+    --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --transition-smooth: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Theme: Royal Ebony */
+[data-theme="ebony"] {
+    --bg-primary: #0b0f19;
+    --bg-secondary: #111827;
+    --bg-gradient: radial-gradient(circle at 50% 30%, #1e293b 0%, #0f172a 80%, #030712 100%);
+    --wood-base-top: #242938;
+    --wood-base-face: #141724;
+    --wood-base-shadow: #080a10;
+    --rod-gradient: linear-gradient(90deg, #d4af37 0%, #fff2b2 40%, #ffffff 60%, #aa841c 100%);
+    --rod-cap-gradient: linear-gradient(135deg, #fffbeb, #fbbf24, #92400e);
+    --accent-gold: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.4);
+    --glass-bg: rgba(15, 23, 42, 0.85);
+    --glass-border: rgba(56, 189, 248, 0.25);
+}
+
+/* Theme: Neon Cyber */
+[data-theme="cyber"] {
+    --bg-primary: #05050f;
+    --bg-secondary: #0a0a20;
+    --bg-gradient: radial-gradient(circle at 50% 30%, #151035 0%, #080618 80%, #020208 100%);
+    --wood-base-top: #1f1b3e;
+    --wood-base-face: #100d24;
+    --wood-base-shadow: #05040d;
+    --rod-gradient: linear-gradient(90deg, #06b6d4 0%, #a5f3fc 45%, #ffffff 55%, #0891b2 100%);
+    --rod-cap-gradient: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6);
+    --accent-gold: #f43f5e;
+    --accent-glow: rgba(244, 63, 94, 0.5);
+    --glass-bg: rgba(10, 8, 25, 0.85);
+    --glass-border: rgba(244, 63, 94, 0.3);
+}
+
+/* Theme: Ceramic Studio */
+[data-theme="ceramic"] {
+    --bg-primary: #f1ede6;
+    --bg-secondary: #e6dfd5;
+    --bg-gradient: radial-gradient(circle at 50% 30%, #fdfbf7 0%, #e9e2d6 80%, #d8cec0 100%);
+    --wood-base-top: #c2a88e;
+    --wood-base-face: #9c8066;
+    --wood-base-shadow: #69533f;
+    --rod-gradient: linear-gradient(90deg, #d3c5b5 0%, #ffffff 50%, #b8a794 100%);
+    --rod-cap-gradient: linear-gradient(135deg, #fef08a, #ca8a04);
+    --text-primary: #292524;
+    --text-secondary: #57534e;
+    --text-muted: #78716c;
+    --accent-gold: #d97706;
+    --accent-glow: rgba(217, 119, 6, 0.3);
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(156, 128, 102, 0.3);
+    --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* ==========================================================================
+   THEME: RONALDO VS MESSI (EL CLÁSICO DUEL)
+   Fiery Crimson (CR7) meets Albiceleste / Blaugrana Sky Blue (LM10)
+   ========================================================================== */
+[data-theme="clasico"] {
+    --bg-primary: #0a0614;
+    --bg-secondary: #0c1024;
+    --bg-gradient: 
+        radial-gradient(circle at 18% 25%, rgba(239, 68, 68, 0.38) 0%, transparent 55%),
+        radial-gradient(circle at 82% 25%, rgba(2, 132, 199, 0.38) 0%, transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.22) 0%, transparent 60%),
+        linear-gradient(180deg, #070311 0%, #0d0f22 50%, #050816 100%);
+    
+    --wood-base-top: #1b162c;
+    --wood-base-face: #110d20;
+    --wood-base-shadow: #07040f;
+    --wood-grain-highlight: rgba(255, 215, 0, 0.2);
+    
+    --rod-color: #ffd700;
+    --rod-gradient: linear-gradient(90deg, #d97706 0%, #fef08a 35%, #ffffff 50%, #f59e0b 65%, #b45309 100%);
+    --rod-cap: #f59e0b;
+    --rod-cap-gradient: linear-gradient(135deg, #ef4444 0%, #f59e0b 50%, #0284c7 100%);
+    
+    --accent-gold: #f59e0b;
+    --accent-glow: rgba(245, 158, 11, 0.55);
+    
+    --text-primary: #ffffff;
+    --text-secondary: #e2e8f0;
+    --text-muted: #94a3b8;
+    
+    --glass-bg: rgba(13, 16, 32, 0.88);
+    --glass-border: rgba(245, 158, 11, 0.35);
+    --glass-shadow: 0 16px 42px rgba(0, 0, 0, 0.8), 0 0 25px rgba(239, 68, 68, 0.15);
+}
+
+/* El Clásico Stand Base Dual Glow Accent */
+[data-theme="clasico"] .abacus-wooden-base {
+    background: linear-gradient(90deg, #3f1118 0%, #1e1935 50%, #0c2742 100%) !important;
+    border: 1px solid rgba(245, 158, 11, 0.4) !important;
+    box-shadow: 
+        0 14px 28px rgba(0, 0, 0, 0.85),
+        inset 0 2px 4px rgba(255, 255, 255, 0.25),
+        -15px 0 35px rgba(239, 68, 68, 0.35),
+        15px 0 35px rgba(2, 132, 199, 0.35) !important;
+}
+
+[data-theme="clasico"] .stand-nameplate {
+    background: linear-gradient(135deg, #b91c1c 0%, #d97706 50%, #0369a1 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.55) !important;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.85) !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.6), 0 0 14px rgba(245, 158, 11, 0.6) !important;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ==========================================================================
+   DUAL VIDEO VIEW MODES:
+   - body.view-horizontal (16:9): Covers the entire screen for long videos
+   - body.view-vertical   (9:16): Full-height 9:16 video frame with all pegs & beads covered
+   ========================================================================== */
+body {
+    font-family: var(--font-main);
+    background: var(--bg-primary);
+    background-image: var(--bg-gradient);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    touch-action: manipulation;
+}
+
+/* App Container — spans full screen in 16:9 Horizontal mode */
+.game-app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    width: 100%;
+    max-width: none;
+    margin: 0 auto;
+    padding: 10px 18px 8px;
+    position: relative;
+    --col-width: 68px;
+    --col-gap: 24px;
+    --pic-slice-h: 38px;
+    --hover-bay-h: 64px;
+    --square-bead-width: 82px;
+    --square-bead-height: 36px;
+    --tier-gap: 12px;
+}
+
+/* Picture Mode defaults */
+.game-app.mode-picture {
+    --col-width: 114px;
+    --col-gap: 26px;
+}
+
+/* Square Shape in Color Mode defaults */
+.game-app.shape-square-mode:not(.mode-picture) {
+    --col-width: 88px;
+    --col-gap: 24px;
+}
+
+/* Header & Controls Bar */
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 12px 20px;
+    box-shadow: var(--glass-shadow);
+    z-index: 20;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.brand-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f59e0b, #b45309);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.brand-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: #ffffff;
+}
+
+.brand-titles h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 40%, var(--accent-gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.brand-titles .brand-tag {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+/* Mode Switcher Tabs */
+.mode-switcher-container {
+    display: flex;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 4px;
+}
+
+.mode-tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.mode-tab-btn:hover {
+    color: var(--text-primary);
+}
+
+.mode-tab-btn.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+}
+
+.mode-tab-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+}
+
+/* View Mode Switcher (16:9 Horizontal vs 9:16 Vertical) */
+.view-switcher-container {
+    display: flex;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 4px;
+}
+
+.view-tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 6px 11px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    white-space: nowrap;
+}
+
+.view-tab-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.view-tab-btn.active {
+    background: linear-gradient(135deg, #0284c7, #06b6d4);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(6, 182, 212, 0.45);
+}
+
+.view-tab-btn svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+}
+
+/* Stats Badges */
+.game-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 6px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 55px;
+}
+
+.stat-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-divider {
+    width: 1px;
+    height: 26px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Header Action Buttons */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icon-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    position: relative;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: var(--accent-gold);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+.icon-btn:active {
+    transform: translateY(0);
+}
+
+.icon-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Shape Toggle Button */
+.shape-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--accent-gold);
+    color: var(--text-primary);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.shape-toggle-btn:hover {
+    background: rgba(245, 158, 11, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+.shape-toggle-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Photo Replica Button */
+.photo-challenge-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+    transition: var(--transition-smooth);
+}
+
+.photo-challenge-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.6);
+}
+
+.photo-challenge-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Main Playing Arena Layout */
+.game-stage-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 10px 8px 8px;
+    perspective: 1200px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Level Title & Subtitle banner */
+.level-banner {
+    text-align: center;
+    margin-bottom: 14px;
+    z-index: 5;
+}
+
+.level-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.level-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--text-primary);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+.level-stars {
+    display: flex;
+    gap: 4px;
+}
+
+.level-star {
+    color: #eab308;
+    font-size: 1.1rem;
+    opacity: 0.25;
+    transition: opacity 0.3s ease;
+}
+
+.level-star.active {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.7));
+}
+
+.level-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    opacity: 0.85;
+}
+
+/* Vertical 9:16 Frame Studio Panel (Shown only in Vertical 9:16 Mode) */
+.vertical-frame-panel {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    width: 100%;
+}
+
+.vfp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.vfp-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #38bdf8;
+    background: rgba(2, 132, 199, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.vfp-size {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.vfp-actions {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+}
+
+.vfp-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text-primary);
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.vfp-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: var(--accent-gold);
+}
+
+.vfp-btn-accent {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.35), rgba(6, 182, 212, 0.25));
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
+}
+
+.vfp-btn-accent:hover {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.55), rgba(6, 182, 212, 0.45));
+    box-shadow: 0 4px 12px rgba(6, 182, 212, 0.35);
+}
+
+/* Floating Exit Clean Focus button (positioned outside the 9:16 frame) */
+.exit-clean-focus-btn {
+    display: none;
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 400;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    transition: var(--transition-smooth);
+}
+
+.exit-clean-focus-btn:hover {
+    background: rgba(245, 158, 11, 0.9);
+    color: #1a0f0a;
+    border-color: #ffffff;
+}
+
+/* Sub-toolbar for Picture Mode (Matches & Solo Stars) */
+.picture-mode-toolbar {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 10px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    width: 100%;
+    max-width: 1060px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.picture-mode-toolbar.active {
+    display: flex;
+}
+
+.pic-tool-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}
+
+.pic-tool-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--accent-gold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.pic-btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Match Battle Buttons */
+.pic-round-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--text-secondary);
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.pic-round-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.pic-round-btn.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1a0f0a;
+    border-color: #fff;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.45);
+    font-weight: 800;
+}
+
+/* Ronaldo vs Messi Special Duel Button */
+.pic-round-btn[data-match="duel"] {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.22) 0%, rgba(2, 132, 199, 0.22) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #ffffff;
+}
+
+.pic-round-btn[data-match="duel"]:hover {
+    border-color: #f59e0b;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+}
+
+.pic-round-btn[data-match="duel"].active {
+    background: linear-gradient(135deg, #ef4444 0%, #d97706 50%, #0284c7 100%);
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 2px 14px rgba(245, 158, 11, 0.6);
+}
+
+.duel-pill-icon {
+    font-size: 0.9rem;
+}
+
+.match-subtag {
+    font-size: 0.65rem;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.35);
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+/* Solo Player Pill Buttons (All 8 Superstars) */
+.pic-solo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.pic-solo-btn:hover {
+    border-color: var(--btn-color, #fff);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.pic-solo-btn.active {
+    background: var(--btn-color, #ef4444);
+    color: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 0 12px var(--btn-color, #ef4444);
+    transform: translateY(-1px);
+    font-weight: 800;
+}
+
+.solo-badge {
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    letter-spacing: -0.2px;
+}
+
+/* Two-column layout for Picture Stack mode */
+.play-arena-wrapper {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    flex: 1;
+    min-height: 0;
+}
+
+/* ==========================================================================
+   MULTI-PLAYER REFERENCE TARGET CARD (Ronaldo, Messi, Neymar, Mbappe)
+   ========================================================================== */
+
+.picture-reference-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--glass-shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 250px;
+    flex-shrink: 0;
+    animation: fadeInSlide 0.4s ease;
+}
+
+@keyframes fadeInSlide {
+    0% { opacity: 0; transform: translateX(-15px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.ref-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--accent-gold);
+    letter-spacing: 0.5px;
+}
+
+/* Player Switcher Tabs in Reference Card */
+.player-ref-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.player-ref-tab {
+    padding: 5px 2px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--text-muted);
+    transition: var(--transition-smooth);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.player-ref-tab:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.player-ref-tab.active {
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.player-ref-tab.tab-ronaldo.active {
+    background: #b91c1c;
+    border-color: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+}
+
+.player-ref-tab.tab-messi.active {
+    background: #0369a1;
+    border-color: #0284c7;
+    box-shadow: 0 0 8px rgba(2, 132, 199, 0.5);
+}
+
+.player-ref-tab.tab-neymar.active {
+    background: #a16207;
+    border-color: #eab308;
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.5);
+}
+
+.player-ref-tab.tab-mbappe.active {
+    background: #6d28d9;
+    border-color: #8b5cf6;
+    box-shadow: 0 0 8px rgba(139, 92, 246, 0.5);
+}
+
+.player-ref-tab.tab-haaland.active {
+    background: #0e7490;
+    border-color: #06b6d4;
+    box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+}
+
+.player-ref-tab.tab-bellingham.active {
+    background: #b45309;
+    border-color: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+.player-ref-tab.tab-salah.active {
+    background: #047857;
+    border-color: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.player-ref-tab.tab-debruyne.active {
+    background: #be185d;
+    border-color: #ec4899;
+    box-shadow: 0 0 8px rgba(236, 72, 153, 0.5);
+}
+
+.ref-img-wrap {
+    width: 200px;
+    height: 240px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 3px solid rgba(245, 158, 11, 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    transition: border-color 0.3s ease;
+}
+
+.ref-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ref-slice-guides {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+}
+
+.ref-slice-line {
+    flex: 1;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: flex-start;
+    padding: 2px 4px;
+}
+
+.ref-slice-line:last-child {
+    border-bottom: none;
+}
+
+.ref-slice-num {
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 3px;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 1px 2px #000;
+}
+
+.ref-info-box {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.35;
+    width: 100%;
+}
+
+.ref-info-box strong {
+    color: #fef08a;
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.85rem;
+}
+
+/* Player Status Progress Indicators */
+.player-progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.player-progress-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.player-progress-item.solved {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #a7f3d0;
+}
+
+/* ==========================================================================
+   THE WOODEN PUZZLE STAND (The Physical Core)
+   ========================================================================== */
+
+/* Playing Stage Area — adapts cleanly to 16:9 Horizontal (Full Screen) or 9:16 Vertical (Video Frame) */
+.stand-main-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+}
+
+.abacus-stand-wrapper {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    margin: 0 auto;
+    transform-origin: center center;
+    transition: transform 0.2s ease;
+    will-change: transform;
+}
+
+.stand-tiers-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tier-gap, 12px);
+    width: max-content;
+}
+
+.stand-tier {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    width: max-content;
+    padding-bottom: 10px;
+}
+
+/* Compact wooden base proportions when 2 vertical shelves are stacked inside 9:16 */
+.stand-tiers-container.multi-tier .stand-tier {
+    padding-bottom: 4px;
+}
+
+.stand-tiers-container.multi-tier .wooden-base-top {
+    height: 20px;
+}
+
+.stand-tiers-container.multi-tier .wooden-base-front {
+    height: 28px;
+}
+
+.stand-tiers-container.multi-tier .wooden-base-plaque {
+    font-size: 0.64rem;
+    padding: 2px 14px;
+}
+
+.stand-tiers-container.multi-tier .base-foot {
+    width: 36px;
+    height: 8px;
+}
+
+.stand-tiers-container.multi-tier .stand-table-shadow {
+    height: 10px;
+}
+
+.stand-tiers-container.multi-tier .peg-key-badge {
+    margin-top: 6px;
+    width: 22px;
+    height: 22px;
+    font-size: 0.74rem;
+}
+
+/* Interactive Pegs Row */
+.pegs-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--col-gap, 24px);
+    width: 100%;
+    padding: 0 14px;
+    position: relative;
+    z-index: 10;
+}
+
+/* Individual Peg Column - Strict column width eliminates any adjacent overlap! */
+.peg-column {
+    position: relative;
+    width: var(--col-width, 60px);
+    min-width: var(--col-width, 60px);
+    max-width: var(--col-width, 60px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    padding: 0;
+    border-radius: 12px;
+}
+
+.peg-column:hover {
+    transform: translateY(-4px);
+}
+
+.peg-column:hover .rod-target-glow {
+    opacity: 0.45;
+}
+
+.peg-column.selected {
+    transform: translateY(-6px);
+}
+
+.peg-column.selected .rod-target-glow {
+    opacity: 0.85;
+    background: radial-gradient(ellipse at center, var(--accent-glow) 0%, transparent 70%);
+}
+
+.peg-column.hint-source {
+    animation: pulseHintSource 1s infinite alternate;
+}
+
+.peg-column.hint-target {
+    animation: pulseHintTarget 1s infinite alternate;
+}
+
+@keyframes pulseHintSource {
+    0% { transform: translateY(-4px); filter: drop-shadow(0 0 8px #f59e0b); }
+    100% { transform: translateY(-10px); filter: drop-shadow(0 0 18px #f59e0b); }
+}
+
+@keyframes pulseHintTarget {
+    0% { transform: scale(1); filter: drop-shadow(0 0 8px #10b981); }
+    100% { transform: scale(1.05); filter: drop-shadow(0 0 20px #10b981); }
+}
+
+.rod-target-glow {
+    position: absolute;
+    top: -20px;
+    left: -15px;
+    right: -15px;
+    bottom: 0;
+    border-radius: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+/* Floating Hover Bead Bay (Lifted Bead Rests Here) */
+.hover-bead-bay {
+    height: var(--hover-bay-h, 64px);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 6px;
+    z-index: 25;
+}
+
+/* Vertical Spindle Rod */
+.spindle-rod-container {
+    position: relative;
+    width: 100%;
+    height: var(--rod-height);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+}
+
+.spindle-rod-dowel {
+    position: absolute;
+    top: 0;
+    bottom: -10px;
+    width: var(--rod-width);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--rod-gradient);
+    border-radius: 6px 6px 0 0;
+    box-shadow: 
+        inset 1px 0 2px rgba(255, 255, 255, 0.4),
+        inset -1px 0 2px rgba(0, 0, 0, 0.5),
+        2px 0 8px rgba(0, 0, 0, 0.45);
+    z-index: 1;
+}
+
+.spindle-rod-cap {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(var(--rod-width) + 6px);
+    height: 12px;
+    border-radius: 50% 50% 20% 20%;
+    background: var(--rod-cap-gradient);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5), inset 0 1px 2px #fff;
+    z-index: 2;
+}
+
+/* Stacking Container */
+.beads-stack-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   THE BEADS & BLOCKS - 3D SHAPES (WITH EXTRA VISIBLE SPACING!)
+   ========================================================================== */
+
+/* 1. Base Bead Structure (Default Round Barrel) */
+.bead {
+    width: var(--bead-size);
+    height: var(--bead-height);
+    border-radius: 46% 46% 46% 46% / 50% 50% 50% 50%;
+    margin-bottom: var(--bead-spacing); /* Generous spacing between stacked beads! */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 
+        0 4px 8px rgba(0, 0, 0, 0.45),
+        0 1px 3px rgba(0, 0, 0, 0.3),
+        inset 0 -4px 6px rgba(0, 0, 0, 0.45),
+        inset 0 4px 6px rgba(255, 255, 255, 0.4);
+    cursor: grab;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), margin-bottom 0.28s ease;
+    z-index: 6;
+}
+
+/* 2. SQUARE SHAPE (Gym Weight Plate & Wooden Cube Block) */
+.bead.shape-square,
+.shape-square-mode .bead:not(.picture-bead) {
+    width: var(--square-bead-width, 82px);
+    height: var(--square-bead-height, calc(var(--bead-height) - 4px));
+    border-radius: 6px;
+    margin-bottom: var(--bead-spacing);
+    box-shadow: 
+        0 5px 10px rgba(0, 0, 0, 0.55),
+        0 2px 4px rgba(0, 0, 0, 0.35),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.5),
+        inset 0 3px 5px rgba(255, 255, 255, 0.35);
+}
+
+.bead.shape-square::before,
+.shape-square-mode .bead:not(.picture-bead)::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    right: 4px;
+    height: 6px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, transparent 100%);
+    border-radius: 4px 4px 0 0;
+    pointer-events: none;
+}
+
+.bead-hole {
+    width: calc(var(--rod-width) + 3px);
+    height: 10px;
+    background: radial-gradient(ellipse at center, rgba(15, 10, 5, 0.95) 0%, rgba(30, 20, 10, 0.8) 70%, transparent 100%);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: inset 0 2px 3px rgba(0,0,0,0.85);
+    opacity: 0.9;
+    z-index: 10;
+}
+
+.bead:not(.shape-square):not(.picture-bead)::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 8px;
+    width: 16px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 75%);
+    transform: rotate(-15deg);
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   MULTI-PLAYER PICTURE STACK BEADS (Zero Horizontal Overlap + 3-Zone Layout)
+   ========================================================================== */
+
+.bead.picture-bead {
+    width: 100%;
+    max-width: 100%;
+    height: var(--pic-slice-h, 38px);
+    border-radius: 6px;
+    margin-bottom: var(--bead-spacing);
+    background-repeat: no-repeat;
+    background-size: 100% calc(var(--pic-slice-h, 38px) * var(--total-slices, 6));
+    background-position: center calc(var(--slice-idx, 0) * (-1 * var(--pic-slice-h, 38px)));
+    background-origin: border-box;
+    border: 2px solid rgba(0, 0, 0, 0.65);
+    box-shadow: 
+        0 4px 8px rgba(0, 0, 0, 0.6),
+        inset 0 1px 2px rgba(255, 255, 255, 0.35),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    transition: margin-bottom 0.3s ease, border-color 0.3s ease;
+}
+
+/* Distinct Player Signature Colored Borders & Subtle Micro-Badge Glow */
+.bead.picture-bead.player-ronaldo {
+    border-color: #ef4444;
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.45);
+}
+.bead.picture-bead.player-ronaldo .plate-num-badge {
+    border-color: rgba(239, 68, 68, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(239, 68, 68, 0.45);
+}
+
+.bead.picture-bead.player-messi {
+    border-color: #0284c7;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.45);
+}
+.bead.picture-bead.player-messi .plate-num-badge {
+    border-color: rgba(56, 189, 248, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(56, 189, 248, 0.45);
+}
+
+.bead.picture-bead.player-neymar {
+    border-color: #eab308;
+    box-shadow: 0 4px 10px rgba(234, 179, 8, 0.45);
+}
+.bead.picture-bead.player-neymar .plate-num-badge {
+    border-color: rgba(234, 179, 8, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(234, 179, 8, 0.45);
+}
+
+.bead.picture-bead.player-mbappe {
+    border-color: #8b5cf6;
+    box-shadow: 0 4px 10px rgba(139, 92, 246, 0.45);
+}
+.bead.picture-bead.player-mbappe .plate-num-badge {
+    border-color: rgba(192, 132, 252, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(192, 132, 252, 0.45);
+}
+
+.bead.picture-bead.player-haaland {
+    border-color: #06b6d4;
+    box-shadow: 0 4px 10px rgba(6, 182, 212, 0.45);
+}
+.bead.picture-bead.player-haaland .plate-num-badge {
+    border-color: rgba(6, 182, 212, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(6, 182, 212, 0.45);
+}
+
+.bead.picture-bead.player-bellingham {
+    border-color: #f59e0b;
+    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.45);
+}
+.bead.picture-bead.player-bellingham .plate-num-badge {
+    border-color: rgba(245, 158, 11, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(245, 158, 11, 0.45);
+}
+
+.bead.picture-bead.player-salah {
+    border-color: #10b981;
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.45);
+}
+.bead.picture-bead.player-salah .plate-num-badge {
+    border-color: rgba(16, 185, 129, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(16, 185, 129, 0.45);
+}
+
+.bead.picture-bead.player-debruyne {
+    border-color: #ec4899;
+    box-shadow: 0 4px 10px rgba(236, 72, 153, 0.45);
+}
+.bead.picture-bead.player-debruyne .plate-num-badge {
+    border-color: rgba(236, 72, 153, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 5px rgba(236, 72, 153, 0.45);
+}
+
+/* Discreet Micro Number Badge (1 to N) - Never Hides the Player's Face or Artwork! */
+.plate-num-badge {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    font-size: 0.60rem;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    background: rgba(10, 15, 25, 0.72);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    text-shadow: 0 1px 2px #000;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    font-variant-numeric: tabular-nums;
+    z-index: 8;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.flying-bead.picture-bead {
+    width: var(--col-width, 114px);
+}
+
+/* Solved / Fully Formed Picture Stack */
+.peg-column.picture-solved .beads-stack-container {
+    animation: pictureAssembleGlow 1s ease forwards;
+}
+
+/* When solved, the plates fuse together seamlessly with 0 margin, AND the numbers DISAPPEAR to reveal the pure full player portrait! */
+.peg-column.picture-solved .bead.picture-bead {
+    margin-bottom: 0px !important;
+    border-top: none;
+    border-bottom: none;
+    box-shadow: none;
+}
+
+.peg-column.picture-solved .plate-num-badge {
+    opacity: 0;
+    transform: scale(0.4);
+    pointer-events: none;
+}
+
+/* User can hover over solved column to briefly check slice numbers if needed */
+.peg-column.picture-solved:hover .plate-num-badge {
+    opacity: 0.75;
+    transform: scale(1);
+}
+
+.peg-column.picture-solved .bead.picture-bead:first-child {
+    border-bottom: 3px solid currentColor;
+}
+
+.peg-column.picture-solved .bead.picture-bead:last-child {
+    border-top: 3px solid currentColor;
+}
+
+@keyframes pictureAssembleGlow {
+    0% { filter: drop-shadow(0 0 5px gold); }
+    50% { filter: drop-shadow(0 0 25px gold) brightness(1.2); }
+    100% { filter: drop-shadow(0 0 15px currentColor); }
+}
+
+/* Standard Bead Colors with 3D Shading */
+.bead-yellow {
+    background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 50%, #b45309 95%);
+    border-top: 1px solid #fef9c3;
+    border-bottom: 2px solid #78350f;
+}
+
+.bead-gold {
+    background: radial-gradient(circle at 35% 30%, #fde68a 0%, #d97706 50%, #78350f 95%);
+    border-top: 1px solid #fef3c7;
+    border-bottom: 2px solid #451a03;
+}
+
+.bead-green {
+    background: radial-gradient(circle at 35% 30%, #6ee7b7 0%, #10b981 50%, #064e3b 95%);
+    border-top: 1px solid #a7f3d0;
+    border-bottom: 2px solid #022c22;
+}
+
+.bead-red {
+    background: radial-gradient(circle at 35% 30%, #fca5a5 0%, #ef4444 50%, #7f1d1d 95%);
+    border-top: 1px solid #fecaca;
+    border-bottom: 2px solid #450a0a;
+}
+
+.bead-blue {
+    background: radial-gradient(circle at 35% 30%, #93c5fd 0%, #2563eb 50%, #1e3a8a 95%);
+    border-top: 1px solid #bfdbfe;
+    border-bottom: 2px solid #172554;
+}
+
+.bead-black {
+    background: radial-gradient(circle at 35% 30%, #64748b 0%, #334155 45%, #0f172a 95%);
+    border-top: 1px solid #94a3b8;
+    border-bottom: 2px solid #020617;
+}
+
+.bead-purple {
+    background: radial-gradient(circle at 35% 30%, #d8b4fe 0%, #8b5cf6 50%, #4c1d95 95%);
+    border-top: 1px solid #ede9fe;
+    border-bottom: 2px solid #2e1065;
+}
+
+.bead-orange {
+    background: radial-gradient(circle at 35% 30%, #fdba74 0%, #ea580c 50%, #7c2d12 95%);
+    border-top: 1px solid #fed7aa;
+    border-bottom: 2px solid #431407;
+}
+
+/* Lifted / Floating Bead Animation */
+.bead.lifted {
+    transform: scale(1.08);
+    box-shadow: 
+        0 14px 28px rgba(0, 0, 0, 0.65),
+        0 6px 12px rgba(0, 0, 0, 0.45),
+        inset 0 -4px 6px rgba(0, 0, 0, 0.4),
+        inset 0 4px 6px rgba(255, 255, 255, 0.5);
+    animation: gentleBob 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes gentleBob {
+    0% { transform: translateY(0) scale(1.08); }
+    100% { transform: translateY(-5px) scale(1.08); }
+}
+
+/* Flying Bead during Move */
+.flying-bead {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.7);
+}
+
+/* Peg Index Number & Key Indicator (e.g. [1], [2], [3]) */
+.peg-key-badge {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-smooth);
+}
+
+.peg-column:hover .peg-key-badge,
+.peg-column.selected .peg-key-badge {
+    background: var(--accent-gold);
+    color: #1a0f0a;
+    border-color: #fff;
+    transform: scale(1.1);
+}
+
+/* ==========================================================================
+   THE SOLID WOODEN STAND BASE
+   ========================================================================== */
+
+.abacus-wooden-base {
+    position: relative;
+    width: 100%;
+    margin-top: -6px;
+    z-index: 8;
+}
+
+.wooden-base-top {
+    height: 26px;
+    width: 100%;
+    background: var(--wood-base-top);
+    background-image: 
+        linear-gradient(90deg, 
+            rgba(0,0,0,0.2) 0%, 
+            rgba(255,255,255,0.08) 25%, 
+            rgba(0,0,0,0.15) 50%, 
+            rgba(255,255,255,0.08) 75%, 
+            rgba(0,0,0,0.2) 100%),
+        repeating-linear-gradient(90deg, 
+            transparent 0px, 
+            transparent 40px, 
+            rgba(0,0,0,0.05) 41px, 
+            transparent 42px);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 
+        inset 0 3px 5px rgba(255, 255, 255, 0.25),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.4);
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: none;
+}
+
+.base-socket-row {
+    display: flex;
+    justify-content: center;
+    gap: var(--col-gap, 24px);
+    width: 100%;
+    padding: 0 16px;
+    height: 100%;
+    align-items: center;
+}
+
+.base-socket {
+    width: var(--col-width, 60px);
+    min-width: var(--col-width, 60px);
+    max-width: var(--col-width, 60px);
+    display: flex;
+    justify-content: center;
+}
+
+.socket-hole {
+    width: calc(var(--rod-width) + 8px);
+    height: 10px;
+    background: radial-gradient(ellipse at center, #1a0f0a 0%, #3e2723 60%, #ca8a04 100%);
+    border-radius: 50%;
+    box-shadow: 
+        0 1px 2px rgba(255, 255, 255, 0.3),
+        inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.wooden-base-front {
+    height: 38px;
+    width: 100%;
+    background: var(--wood-base-face);
+    background-image: 
+        linear-gradient(180deg, 
+            rgba(255,255,255,0.12) 0%, 
+            transparent 20%, 
+            rgba(0,0,0,0.3) 100%),
+        repeating-linear-gradient(90deg, 
+            transparent 0px, 
+            transparent 60px, 
+            rgba(0,0,0,0.06) 61px, 
+            transparent 62px);
+    box-shadow: 
+        0 15px 30px rgba(0, 0, 0, 0.6),
+        0 5px 10px rgba(0, 0, 0, 0.4),
+        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.wooden-base-feet {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 25px;
+    margin-top: -2px;
+}
+
+.base-foot {
+    width: 45px;
+    height: 12px;
+    background: var(--wood-base-shadow);
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+}
+
+.wooden-base-plaque {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #eab308;
+    background: linear-gradient(135deg, #451a03, #1f1209);
+    padding: 3px 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(234, 179, 8, 0.5);
+    box-shadow: 
+        inset 0 1px 2px rgba(255, 235, 150, 0.3),
+        0 2px 5px rgba(0,0,0,0.6);
+}
+
+.stand-table-shadow {
+    width: 95%;
+    height: 18px;
+    margin: 0 auto;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.65) 0%, transparent 75%);
+    filter: blur(4px);
+}
+
+/* ==========================================================================
+   BOTTOM ACTION BAR (Undo, Restart, Hint, +1 Rod)
+   ========================================================================== */
+
+.game-controls-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: auto;
+    padding: 14px 10px 6px;
+    z-index: 20;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    color: var(--text-primary);
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transition: var(--transition-smooth);
+    position: relative;
+}
+
+.action-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--accent-gold);
+    box-shadow: 0 6px 18px var(--accent-glow);
+}
+
+.action-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.action-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+}
+
+.btn-badge {
+    background: var(--accent-gold);
+    color: #1a0f0a;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 20px;
+    margin-left: 2px;
+}
+
+.btn-hint {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.15));
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fef08a;
+}
+
+.btn-hint:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.4), rgba(217, 119, 6, 0.3));
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+}
+
+.btn-extra-rod {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.15));
+    border-color: rgba(16, 185, 129, 0.5);
+    color: #a7f3d0;
+}
+
+.btn-extra-rod:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(5, 150, 105, 0.3));
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+}
+
+/* Keyboard hint tooltip bar */
+.keyboard-bar {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    letter-spacing: 0.3px;
+}
+
+.keyboard-bar kbd {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ==========================================================================
+   MODALS (Victory, Level Selector, Custom Puzzle, How to Play)
+   ========================================================================== */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    padding: 20px;
+}
+
+.modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.modal-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 500px;
+    padding: 30px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+    position: relative;
+    transform: translateY(20px) scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-backdrop.open .modal-card {
+    transform: translateY(0) scale(1);
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: var(--text-muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.modal-close-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.victory-card {
+    text-align: center;
+}
+
+.victory-icon-wrap {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
+    animation: victoryTrophyPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes victoryTrophyPop {
+    0% { transform: scale(0) rotate(-45deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+.victory-stars-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 20px;
+}
+
+.victory-star-icon {
+    font-size: 2.2rem;
+    color: #475569;
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.victory-star-icon.earned {
+    color: #f59e0b;
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.8));
+    transform: scale(1.15);
+}
+
+.victory-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 16px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+}
+
+.victory-stat-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.v-stat-num {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.v-stat-name {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.modal-buttons-row {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-primary-action {
+    flex: 1;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    box-shadow: 0 4px 16px rgba(217, 119, 6, 0.4);
+}
+
+.btn-primary-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 22px rgba(217, 119, 6, 0.6);
+}
+
+.btn-secondary-action {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-secondary-action:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* Levels Grid */
+.levels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.level-tile {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    position: relative;
+}
+
+.level-tile:hover:not(.locked) {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: var(--accent-gold);
+    transform: translateY(-2px);
+}
+
+.level-tile.current {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 12px var(--accent-glow);
+    background: rgba(245, 158, 11, 0.15);
+}
+
+.level-tile.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.level-tile .tile-num {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.level-tile .tile-stars {
+    font-size: 0.65rem;
+    color: #eab308;
+    margin-top: 2px;
+}
+
+.level-tile.photo-level-tile {
+    grid-column: span 2;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.1));
+    border-color: var(--accent-gold);
+}
+
+/* Custom Generator Form */
+.config-group {
+    margin-bottom: 18px;
+}
+
+.config-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+}
+
+.config-label span:last-child {
+    color: var(--accent-gold);
+    font-weight: 700;
+}
+
+.range-slider {
+    width: 100%;
+    accent-color: var(--accent-gold);
+    height: 6px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+#confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+/* ==========================================================================
+   VIEW MODE 1: HORIZONTAL 16:9 (FULL SCREEN FOR LONG LANDSCAPE VIDEOS)
+   Covers the entire screen edge-to-edge with auto-scaled panoramic stand.
+   ========================================================================== */
+
+body.view-horizontal {
+    height: 100vh;
+    overflow: hidden;
+}
+
+body.view-horizontal .game-app {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    padding: 8px 18px 6px;
+    overflow: hidden;
+}
+
+body.view-horizontal .game-header {
+    padding: 8px 16px;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+body.view-horizontal .game-stage-container {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    padding: 6px 4px 4px;
+    overflow: hidden;
+}
+
+body.view-horizontal .level-banner {
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+body.view-horizontal .level-title {
+    font-size: 1.25rem;
+}
+
+body.view-horizontal .level-subtitle {
+    font-size: 0.8rem;
+    margin-top: 2px;
+}
+
+body.view-horizontal .picture-mode-toolbar {
+    margin-bottom: 6px;
+    padding: 6px 14px;
+    gap: 5px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+body.view-horizontal .play-arena-wrapper {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding-bottom: 0;
+    overflow: hidden;
+}
+
+body.view-horizontal .picture-reference-card {
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 10px;
+    width: 224px;
+}
+
+body.view-horizontal .picture-reference-card .ref-img-wrap {
+    width: 180px;
+    height: 210px;
+}
+
+body.view-horizontal .stand-main-area {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    outline: none;
+    background: transparent;
+    overflow: visible;
+}
+
+body.view-horizontal .game-controls-bar {
+    margin-top: 0;
+    padding: 6px 10px 2px;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+body.view-horizontal .action-btn {
+    padding: 8px 15px;
+    font-size: 0.84rem;
+}
+
+body.view-horizontal .keyboard-bar {
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+
+@media (max-height: 760px) {
+    body.view-horizontal .picture-reference-card {
+        width: 196px;
+        padding: 8px;
+    }
+    body.view-horizontal .picture-reference-card .ref-img-wrap {
+        width: 152px;
+        height: 170px;
+    }
+    body.view-horizontal .ref-info-box {
+        margin-top: 6px;
+        font-size: 0.68rem;
+    }
+    body.view-horizontal .player-progress-list {
+        margin-top: 6px;
+        padding-top: 6px;
+    }
+    body.view-horizontal .level-subtitle {
+        display: none;
+    }
+}
+
+@media (max-width: 960px) {
+    body.view-horizontal {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+    }
+    body.view-horizontal .game-app {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+    body.view-horizontal .play-arena-wrapper {
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+    }
+    body.view-horizontal .stand-main-area {
+        min-height: 440px;
+    }
+    body.view-horizontal .picture-reference-card {
+        width: 100%;
+        max-width: 340px;
+    }
+}
+
+/* ==========================================================================
+   VIEW MODE 2: VERTICAL 9:16 (SHORTS / REELS VIDEO FRAME)
+   Full-height 9:16 frame in center with pegs & beads fully covered inside;
+   all studio controls sit neatly outside the 9:16 frame on left & right rails.
+   ========================================================================== */
+
+body.view-vertical {
+    height: 100vh;
+    overflow: hidden;
+    background: #07070c;
+    background-image: radial-gradient(circle at 50% 50%, #141220 0%, #050508 100%);
+}
+
+body.view-vertical .vertical-frame-panel {
+    display: flex;
+}
+
+/* Center 9:16 Video Frame Styling */
+body.view-vertical .stand-main-area {
+    flex: none;
+    aspect-ratio: 9 / 16;
+    background: var(--bg-primary);
+    background-image: var(--bg-gradient);
+    border-radius: 12px;
+    outline: 2px solid rgba(245, 158, 11, 0.55);
+    outline-offset: 2px;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 24px 64px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    position: relative;
+}
+
+body.view-vertical.hide-frame-guide .stand-main-area {
+    outline: none;
+    border-radius: 0;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+/* Desktop Landscape Studio Layout (3 Columns: Left Controls | Center 9:16 Frame | Right Info & Ref) */
+@media (min-width: 980px) and (min-aspect-ratio: 10/11) {
+    body.view-vertical .game-app {
+        display: grid;
+        grid-template-columns: minmax(255px, 1fr) auto minmax(245px, 1fr);
+        grid-template-rows: auto auto auto 1fr;
+        column-gap: 18px;
+        row-gap: 10px;
+        width: 100vw;
+        max-width: none;
+        height: 100vh;
+        padding: 10px 16px;
+        overflow: hidden;
+        align-items: start;
+    }
+
+    body.view-vertical .game-stage-container,
+    body.view-vertical .play-arena-wrapper {
+        display: contents;
+    }
+
+    /* CENTER: Exact 9:16 Full-Height Video Frame */
+    body.view-vertical .stand-main-area {
+        grid-column: 2;
+        grid-row: 1 / 5;
+        width: min(calc((100vh - 20px) * 9 / 16), calc(100vw - 548px));
+        height: auto;
+        max-height: calc(100vh - 20px);
+        aspect-ratio: 9 / 16;
+        align-self: center;
+        justify-self: center;
+    }
+
+    /* LEFT COLUMN: Compact Header Control Dock */
+    body.view-vertical .game-header {
+        grid-column: 1;
+        grid-row: 1;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+        gap: 9px;
+        width: 100%;
+    }
+
+    body.view-vertical .brand-section {
+        gap: 9px;
+    }
+
+    body.view-vertical .brand-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    body.view-vertical .brand-titles h1 {
+        font-size: 1.1rem;
+    }
+
+    body.view-vertical .brand-titles .brand-tag {
+        font-size: 0.64rem;
+    }
+
+    body.view-vertical .mode-switcher-container,
+    body.view-vertical .view-switcher-container {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    body.view-vertical .mode-tab-btn,
+    body.view-vertical .view-tab-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 6px 8px;
+        font-size: 0.76rem;
+    }
+
+    body.view-vertical .game-stats {
+        width: 100%;
+        justify-content: space-around;
+        padding: 5px 10px;
+    }
+
+    body.view-vertical .stat-value {
+        font-size: 1rem;
+    }
+
+    body.view-vertical .header-actions {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    body.view-vertical .shape-toggle-btn {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+    }
+
+    body.view-vertical .photo-challenge-btn {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+    }
+
+    body.view-vertical .icon-btn {
+        width: 34px;
+        height: 34px;
+    }
+
+    body.view-vertical .icon-btn svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    /* LEFT COLUMN Row 2: Picture Mode Selector */
+    body.view-vertical .picture-mode-toolbar {
+        grid-column: 1;
+        grid-row: 2;
+        margin: 0;
+        padding: 8px 10px;
+        gap: 6px;
+        max-width: none;
+        width: 100%;
+        max-height: 210px;
+        overflow-y: auto;
+    }
+
+    body.view-vertical .pic-tool-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    body.view-vertical .pic-btn-row {
+        justify-content: flex-start;
+        gap: 4px;
+    }
+
+    body.view-vertical .pic-round-btn {
+        padding: 4px 8px;
+        font-size: 0.7rem;
+    }
+
+    body.view-vertical .pic-solo-btn {
+        padding: 3px 7px;
+        font-size: 0.68rem;
+        gap: 4px;
+    }
+
+    /* LEFT COLUMN Row 3: Action Controls (2x2 Grid) */
+    body.view-vertical .game-controls-bar {
+        grid-column: 1;
+        grid-row: 3;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-top: 0;
+        padding: 0;
+        width: 100%;
+    }
+
+    body.view-vertical .action-btn {
+        justify-content: center;
+        padding: 8px 10px;
+        font-size: 0.78rem;
+        gap: 5px;
+    }
+
+    /* LEFT COLUMN Row 4: Compact Keyboard Shortcuts */
+    body.view-vertical .keyboard-bar {
+        grid-column: 1;
+        grid-row: 4;
+        text-align: left;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 8px 10px;
+        margin-top: 0;
+        font-size: 0.68rem;
+        line-height: 1.75;
+        align-self: end;
+    }
+
+    /* RIGHT COLUMN Row 1: Level Info + 9:16 Frame Studio Panel */
+    body.view-vertical .level-banner {
+        grid-column: 3;
+        grid-row: 1;
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 12px 14px;
+        margin-bottom: 0;
+        text-align: left;
+        box-shadow: var(--glass-shadow);
+        width: 100%;
+    }
+
+    body.view-vertical .level-title-row {
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    body.view-vertical .level-title {
+        font-size: 1.05rem;
+    }
+
+    body.view-vertical .level-subtitle {
+        font-size: 0.74rem;
+        margin-top: 4px;
+    }
+
+    /* RIGHT COLUMN Row 2-4: Target Reference Card */
+    body.view-vertical .picture-reference-card {
+        grid-column: 3;
+        grid-row: 2 / 5;
+        width: 100%;
+        max-width: 100%;
+        padding: 10px 12px;
+        max-height: calc(100vh - 210px);
+        overflow-y: auto;
+        align-self: start;
+    }
+
+    body.view-vertical .picture-reference-card .ref-img-wrap {
+        width: 168px;
+        height: 196px;
+    }
+
+    body.view-vertical .ref-info-box {
+        margin-top: 7px;
+        font-size: 0.7rem;
+    }
+
+    body.view-vertical .player-progress-list {
+        margin-top: 7px;
+        padding-top: 6px;
+    }
+
+    @media (max-height: 720px) {
+        body.view-vertical .game-header {
+            padding: 9px 10px;
+            gap: 6px;
+        }
+        body.view-vertical .picture-mode-toolbar {
+            max-height: 155px;
+        }
+        body.view-vertical .keyboard-bar {
+            display: none;
+        }
+        body.view-vertical .picture-reference-card .ref-img-wrap {
+            width: 140px;
+            height: 162px;
+        }
+    }
+}
+
+/* Vertical 9:16 on Portrait Windows (e.g. 1080x1920 OBS Browser Source, Vertical Monitors) or Narrow Screens */
+@media (max-width: 979px), (max-aspect-ratio: 10/11) {
+    body.view-vertical .game-app {
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        height: 100vh;
+        padding: 6px 10px;
+        gap: 6px;
+        overflow: hidden;
+    }
+
+    body.view-vertical .game-header {
+        padding: 6px 10px;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    body.view-vertical .brand-titles .brand-tag,
+    body.view-vertical .keyboard-bar {
+        display: none;
+    }
+
+    body.view-vertical .game-stage-container {
+        flex: 1;
+        min-height: 0;
+        padding: 2px 0;
+        gap: 4px;
+        overflow: hidden;
+    }
+
+    body.view-vertical .level-banner {
+        margin-bottom: 2px;
+        flex-shrink: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 12px;
+    }
+
+    body.view-vertical .level-title {
+        font-size: 1rem;
+    }
+
+    body.view-vertical .level-subtitle {
+        display: none;
+    }
+
+    body.view-vertical .vertical-frame-panel {
+        flex-direction: row;
+        align-items: center;
+        width: auto;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+    }
+
+    body.view-vertical .picture-mode-toolbar {
+        margin-bottom: 2px;
+        padding: 5px 8px;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    body.view-vertical .play-arena-wrapper {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding-bottom: 0;
+        overflow: hidden;
+        container-type: size;
+    }
+
+    body.view-vertical .picture-reference-card {
+        display: none !important;
+    }
+
+    body.view-vertical .stand-main-area {
+        width: min(100cqw, calc(100cqh * 9 / 16));
+        height: auto;
+        max-height: 100%;
+        max-width: 100%;
+        aspect-ratio: 9 / 16;
+    }
+
+    body.view-vertical .game-controls-bar {
+        margin-top: 0;
+        padding: 4px 0 2px;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    body.view-vertical .action-btn {
+        padding: 7px 12px;
+        font-size: 0.78rem;
+    }
+}
+
+/* Vertical 9:16 Clean Focus Mode — hides all sidebars, full-height pure 9:16 video frame */
+body.view-vertical.vertical-clean-focus .game-app {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    padding: 0;
+    margin: 0;
+}
+
+body.view-vertical.vertical-clean-focus .game-header,
+body.view-vertical.vertical-clean-focus .level-banner,
+body.view-vertical.vertical-clean-focus .picture-mode-toolbar,
+body.view-vertical.vertical-clean-focus .picture-reference-card,
+body.view-vertical.vertical-clean-focus .game-controls-bar,
+body.view-vertical.vertical-clean-focus .keyboard-bar {
+    display: none !important;
+}
+
+body.view-vertical.vertical-clean-focus .game-stage-container,
+body.view-vertical.vertical-clean-focus .play-arena-wrapper {
+    display: contents !important;
+    container-type: normal !important;
+}
+
+body.view-vertical.vertical-clean-focus .stand-main-area {
+    width: min(100vw, calc(100vh * 9 / 16)) !important;
+    height: auto !important;
+    max-height: 100vh !important;
+    max-width: 100vw !important;
+    aspect-ratio: 9 / 16;
+    border-radius: 0;
+}
+
+body.view-vertical.vertical-clean-focus .exit-clean-focus-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}

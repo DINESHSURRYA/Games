@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEGA MERGE DROP — Viral Physics Merge Arcade</title>
+    <meta name="description" content="Drop, bounce, and chain-merge spheres into the legendary Tier 11 Supernova! Built for hyper-addictive play, YouTube Live, and YouTube Shorts.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="fruits" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🍉</div>
+                <div class="brand-text">
+                    <h1>MEGA MERGE <span class="brand-accent">DROP</span></h1>
+                    <p id="themeTagline">Classic Viral Suika Merge!</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="classic" title="Endless Classic High-Score Chase">
+                    <span>🏆</span> Classic
+                </button>
+                <button class="mode-pill" data-mode="blitz" title="120-Second Speedrun Challenge">
+                    <span>⚡</span> Blitz 120s
+                </button>
+                <button class="mode-pill" data-mode="chaos" title="Random Chaos Events Every 25s (Perfect for YouTube Live!)">
+                    <span>🌪️</span> Chaos Live
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Visual Theme [T]">
+                    <span class="btn-ico" id="themeBtnIcon">🍉</span>
+                    <span class="btn-lbl" id="themeBtnName">Fruits</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout (Auto-adapts to 9:16 Vertical Shorts Layout) -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Evolution Ladder + Power-Ups -->
+            <aside class="side-panel left-panel">
+                <!-- Evolution Ladder -->
+                <section class="glass-card evolution-card">
+                    <div class="card-head">
+                        <h3>Evolution Ladder</h3>
+                        <span class="pill-mini" id="unlockedTierPill">Best: #1</span>
+                    </div>
+                    <div class="evolution-grid" id="evolutionGrid">
+                        <!-- Populated dynamically by renderer/game -->
+                    </div>
+                </section>
+
+                <!-- Tactical Power-Ups -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>Power-Ups</h3>
+                        <span class="pill-mini accent">Earned in Fever!</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerShakeBtn" data-power="shake" title="Violently shake the jar to unlock chain merges! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">🌋</span>
+                                <div class="power-info">
+                                    <strong>Jar Quake</strong>
+                                    <small>Unstick &amp; cascade <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="shakeCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerLaserBtn" data-power="laser" title="Click any orb in the jar to vaporize it! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">🎯</span>
+                                <div class="power-info">
+                                    <strong>Laser Snipe</strong>
+                                    <small>Zap any blocker <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="laserCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerEvolveBtn" data-power="evolve" title="Click any orb in the jar to instantly level it up +1 tier! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">✨</span>
+                                <div class="power-info">
+                                    <strong>Magic Evolve</strong>
+                                    <small>Instant +1 tier <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="evolveCount">1</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: Score Strip + Fever Bar + Physics Canvas -->
+            <section class="arena-column">
+                <!-- Compact HUD Row (visible in both Studio & 9:16 Shorts mode!) -->
+                <div class="hud-strip">
+                    <div class="hud-box score-box">
+                        <span class="hud-label">SCORE</span>
+                        <span class="hud-value" id="scoreValue">0</span>
+                    </div>
+
+                    <div class="hud-box best-box">
+                        <span class="hud-label">BEST</span>
+                        <span class="hud-value gold" id="bestScoreValue">0</span>
+                    </div>
+
+                    <div class="hud-box timer-box" id="timerHudBox" style="display: none;">
+                        <span class="hud-label">TIME</span>
+                        <span class="hud-value cyan" id="blitzTimerValue">2:00</span>
+                    </div>
+
+                    <div class="hud-box next-hold-strip">
+                        <button class="mini-pocket" id="holdPocketBtn" title="Hold / Swap Current Orb [C]">
+                            <span class="pocket-tag">HOLD <kbd>C</kbd></span>
+                            <canvas id="holdPreviewCanvas" width="44" height="44"></canvas>
+                        </button>
+                        <div class="mini-pocket next-only">
+                            <span class="pocket-tag">NEXT</span>
+                            <canvas id="nextPreviewCanvas" width="44" height="44"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fever Overdrive Gauge -->
+                <div class="fever-bar-wrap" id="feverWrap">
+                    <div class="fever-meta">
+                        <span class="fever-title" id="feverTitle">🔥 FEVER GAUGE</span>
+                        <span class="fever-status" id="feverStatus">Chain merges for 2X Overdrive!</span>
+                    </div>
+                    <div class="fever-track">
+                        <div class="fever-fill" id="feverFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Power-Up / Chaos Event Banner -->
+                <div class="action-banner hidden" id="actionBanner">
+                    <span id="actionBannerText">🎯 CLICK ANY ORB IN THE JAR TO VAPORIZE IT! (ESC TO CANCEL)</span>
+                </div>
+
+                <!-- Physics Jar Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Danger Countdown Badge -->
+                    <div class="danger-pill hidden" id="dangerPill">
+                        ⚠️ DANGER <span id="dangerCountdown">3.5s</span>
+                    </div>
+
+                    <!-- Fever Badge Overlay -->
+                    <div class="fever-badge hidden" id="feverBadge">
+                        ⚡ 2X FEVER OVERDRIVE!
+                    </div>
+
+                    <!-- Game Over / Run Summary Modal Overlay -->
+                    <div class="overlay-screen hidden" id="gameOverOverlay">
+                        <div class="overlay-card">
+                            <div class="overlay-badge" id="gameOverEmoji">🔥</div>
+                            <h2 id="gameOverTitle">RUN COMPLETE!</h2>
+                            <p class="overlay-sub" id="gameOverSubtitle">So close to the next evolution!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>FINAL SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BEST SCORE</span>
+                                    <strong class="gold" id="finalBestVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>MAX COMBO</span>
+                                    <strong class="pink" id="finalComboVal">1x</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>TOP TIER</span>
+                                    <strong class="cyan" id="finalTierVal">Cherry</strong>
+                                </div>
+                            </div>
+
+                            <div class="new-record-ribbon hidden" id="newRecordRibbon">
+                                🏆 NEW PERSONAL RECORD! 🏆
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                🚀 PLAY AGAIN <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power Bar (only shown in 9:16 Shorts Mode!) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="shake">🌋 Quake <b id="sqShake">2</b></button>
+                    <button class="sq-btn" data-power="laser">🎯 Snipe <b id="sqLaser">2</b></button>
+                    <button class="sq-btn" data-power="evolve">✨ Evolve <b id="sqEvolve">1</b></button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🎨 Theme</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Live Stats, Combo Feed & YouTube Live Chaos Deck -->
+            <aside class="side-panel right-panel">
+                <!-- Live Run Telemetry -->
+                <section class="glass-card stats-card">
+                    <div class="card-head">
+                        <h3>Run Telemetry</h3>
+                        <span class="pill-mini" id="comboPeakPill">Max 1x</span>
+                    </div>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <span class="tele-lbl">Merges</span>
+                            <strong id="statMerges">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Drops</span>
+                            <strong id="statDrops">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Fevers</span>
+                            <strong id="statFevers">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Tier 11s</span>
+                            <strong id="statCrowns" class="gold">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- YouTube Live / Streamer Chaos Deck -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger live viewer challenges with keys <kbd>1</kbd>–<kbd>5</kbd> (or automatic in Chaos Mode!)</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="quake" title="Earthquake Jolt [1]">
+                            <span>🌋</span> Quake <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="zerog" title="Zero Gravity Float [2]">
+                            <span>🪐</span> Zero-G <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="magnet" title="Same-Tier Magnet Pull [3]">
+                            <span>🧲</span> Magnet <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="rapid" title="Hyper Rapid Fire Drops [4]">
+                            <span>⚡</span> Rapid <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="mystery" title="Spawn High-Tier Mystery Orb [5]">
+                            <span>🎁</span> Mystery Mega Orb <kbd>5</kbd>
+                        </button>
+                    </div>
+                    <div class="chaos-countdown-bar hidden" id="chaosAutoWrap">
+                        <span id="chaosAutoLabel">Next Auto Chaos: 25s</span>
+                        <div class="chaos-mini-track">
+                            <div class="chaos-mini-fill" id="chaosAutoFill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Highlight Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>Live Highlights</h3>
+                        <span class="pill-mini">FEED</span>
+                    </div>
+                    <ul class="highlight-feed" id="highlightFeed">
+                        <li class="feed-item">🎮 Move mouse &amp; click (or <kbd>Space</kbd>) to drop!</li>
+                        <li class="feed-item">🔥 Merge identical spheres to climb to Tier 11!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Mouse / Touch</strong> Aim &amp; Drop</span>
+            <span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> Aim</span>
+            <span><kbd>Space</kbd> Drop</span>
+            <span><kbd>C</kbd> Hold/Swap</span>
+            <span><kbd>Q</kbd><kbd>E</kbd><kbd>W</kbd> Power-Ups</span>
+            <span><kbd>V</kbd> 9:16 Shorts View</span>
+            <span><kbd>T</kbd> Theme</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/themes.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

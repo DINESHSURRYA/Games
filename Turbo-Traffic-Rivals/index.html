@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TURBO TRAFFIC RIVALS — Supercar &amp; Superbike Highway Rush</title>
+    <meta name="description" content="Weave through 350 km/h highway traffic in Supercars and Superbikes! Pull insane Near-Miss combos, Bike Wheelies, Lane-Splits, Nitro Traffic Smashes, and Police Chases.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-world="tokyo" data-layout="studio">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="glow-blob b1"></div>
+        <div class="glow-blob b2"></div>
+    </div>
+
+    <div class="app-shell">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🏎️</div>
+                <div class="brand-text">
+                    <h1>TURBO TRAFFIC <span class="brand-accent">RIVALS</span></h1>
+                    <p id="worldTagline">Midnight Neon Expressway!</p>
+                </div>
+            </div>
+
+            <!-- Highway Mode Selector -->
+            <div class="mode-pills" role="tablist" aria-label="Highway Mode">
+                <button class="mode-pill active" data-mode="endless" title="4-Lane One-Way High-Speed Rush">
+                    <span>🏁</span> Highway
+                </button>
+                <button class="mode-pill" data-mode="twoway" title="Left 2 Lanes = Oncoming Traffic for 2X Wrong-Way Points!">
+                    <span>⚠️</span> Two-Way 2X
+                </button>
+                <button class="mode-pill" data-mode="police" title="Flashing Police Interceptors chase & try to box you in!">
+                    <span>🚨</span> Police Chase
+                </button>
+            </div>
+
+            <!-- Header Tools -->
+            <div class="header-tools">
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span>📱</span>
+                    <span id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="worldCycleBtn" title="Switch Highway World [T]">
+                    <span id="worldBtnIcon">🌃</span>
+                    <span id="worldBtnName">Tokyo</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute [M]">🔊</button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Grid -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: CAR & BIKE GARAGE + TACTICAL POWERS -->
+            <aside class="side-panel left-panel">
+                <section class="glass-card garage-card">
+                    <div class="card-head">
+                        <h3>🏁 Car &amp; Bike Garage</h3>
+                        <button class="swap-mini-btn" id="quickSwapBtn" title="Instant Car ↔ Bike Morph! [X]">⇄ Swap <kbd>X</kbd></button>
+                    </div>
+
+                    <!-- Class Switch Tabs -->
+                    <div class="class-tabs">
+                        <button class="class-tab active" id="carClassTab" data-vclass="car">🏎️ Supercars</button>
+                        <button class="class-tab" id="bikeClassTab" data-vclass="bike">🏍️ Superbikes</button>
+                    </div>
+
+                    <!-- Vehicle Cards -->
+                    <div class="vehicle-list" id="vehicleList">
+                        <!-- Dynamically populated -->
+                    </div>
+
+                    <div class="class-ability-box" id="classAbilityBox">
+                        <strong>🏎️ CAR PERK:</strong> Hold <kbd>Space</kbd> Nitro to <b>SMASH</b> right through traffic cars!
+                    </div>
+                </section>
+
+                <!-- Tactical Powers -->
+                <section class="glass-card powers-card">
+                    <div class="card-head">
+                        <h3>⚡ Stunt &amp; Tech</h3>
+                        <span class="pill-mini">REFILLS @ 1KM</span>
+                    </div>
+                    <div class="power-list">
+                        <button class="power-btn" id="empBtn" data-power="emp" title="Blast an EMP shockwave to launch nearby traffic away! [Q]">
+                            <div class="power-left">
+                                <span class="power-ico">⚡</span>
+                                <div>
+                                    <strong>EMP Shockwave</strong>
+                                    <small>Clear traffic ahead <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-badge" id="empCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="slowmoBtn" data-power="slowmo" title="Slow down time for tight Matrix-style weaves! [E]">
+                            <div class="power-left">
+                                <span class="power-ico">⏱️</span>
+                                <div>
+                                    <strong>Bullet Time</strong>
+                                    <small>5s slow-mo weave <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-badge" id="slowmoCount">2</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER HIGHWAY ARENA -->
+            <section class="arena-column">
+                <!-- Digital Dashboard HUD -->
+                <div class="hud-strip">
+                    <div class="hud-box">
+                        <span class="hud-lbl">SPEED</span>
+                        <strong class="hud-val cyan" id="speedValue">160 <small>km/h</small></strong>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-lbl">SCORE</span>
+                        <strong class="hud-val" id="scoreValue">0</strong>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-lbl">BEST</span>
+                        <strong class="hud-val gold" id="bestScoreValue">0</strong>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-lbl">DIST</span>
+                        <strong class="hud-val pink" id="distValue">0.0 <small>km</small></strong>
+                    </div>
+                </div>
+
+                <!-- Nitro Overdrive + Shield Strip -->
+                <div class="nitro-strip" id="nitroStrip">
+                    <div class="nitro-top">
+                        <span id="nitroLabel">🚀 NITRO OVERDRIVE (Hold <kbd>Space</kbd>)</span>
+                        <span class="status-pills">
+                            <span class="mini-stat" id="shieldIndicator">🛡️ 0</span>
+                            <span class="mini-stat gold" id="coinIndicator">🪙 0</span>
+                        </span>
+                    </div>
+                    <div class="nitro-track">
+                        <div class="nitro-fill" id="nitroFill" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Canvas Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Live Combo & Wrong-Way Badges -->
+                    <div class="combo-pill hidden" id="comboPill">
+                        🔥 NEAR MISS <span id="comboVal">×3</span>
+                    </div>
+                    <div class="wrongway-pill hidden" id="wrongWayPill">
+                        ⚠️ WRONG WAY 2X!
+                    </div>
+                    <div class="wheelie-pill hidden" id="wheeliePill">
+                        🏍️ WHEELIE 2X!
+                    </div>
+
+                    <!-- START / READY OVERLAY -->
+                    <div class="overlay-screen" id="startOverlay">
+                        <div class="modal-card">
+                            <div class="modal-emoji" id="startVehicleEmoji">🏎️ ⚔️ 🏍️</div>
+                            <h2>CHOOSE YOUR RIDE!</h2>
+                            <p class="modal-sub">Cars <b>NITRO-SMASH</b> traffic • Bikes <b>LANE-SPLIT &amp; WHEELIE</b> for 2X points!</p>
+
+                            <div class="quick-pick-row">
+                                <button class="pick-big-btn active" id="startCarBtn">
+                                    <span>🏎️</span>
+                                    <strong>SUPERCAR</strong>
+                                    <small>Nitro Traffic Smash</small>
+                                </button>
+                                <button class="pick-big-btn" id="startBikeBtn">
+                                    <span>🏍️</span>
+                                    <strong>SUPERBIKE</strong>
+                                    <small>Lane Split + Wheelie</small>
+                                </button>
+                            </div>
+
+                            <button class="primary-launch-btn" id="startRaceBtn">
+                                🚀 HIT THE HIGHWAY! <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- GAME OVER / CRASH SUMMARY OVERLAY -->
+                    <div class="overlay-screen hidden" id="gameOverOverlay">
+                        <div class="modal-card">
+                            <div class="modal-emoji" id="goEmoji">💥</div>
+                            <h2 id="goTitle">WRECKED!</h2>
+                            <p class="modal-sub" id="goSub">Insane highway run — ready for a rematch?</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-box">
+                                    <span>FINAL SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>DISTANCE</span>
+                                    <strong class="cyan" id="finalDistVal">0.0 km</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>TOP SPEED</span>
+                                    <strong class="pink" id="finalTopSpeedVal">250 km/h</strong>
+                                </div>
+                                <div class="sum-box">
+                                    <span>NEAR MISSES</span>
+                                    <strong class="gold" id="finalNearMissVal">0</strong>
+                                </div>
+                            </div>
+
+                            <div class="record-banner hidden" id="newRecordBanner">
+                                🏆 NEW HIGHWAY RECORD! 🏆
+                            </div>
+
+                            <div class="go-btn-row">
+                                <button class="primary-launch-btn" id="playAgainBtn">
+                                    🔄 RACE AGAIN <kbd>Space</kbd>
+                                </button>
+                                <button class="secondary-swap-btn" id="goSwapClassBtn">
+                                    ⇄ Switch to Bike
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Touch / Shorts Action Controls Bar (Visible in 9:16 Shorts & Touch screens!) -->
+                <div class="shorts-action-bar">
+                    <button class="sa-btn nitro-btn" id="touchNitroBtn">🚀 NITRO</button>
+                    <button class="sa-btn wheelie-btn" id="touchWheelieBtn">🏍️ WHEELIE</button>
+                    <button class="sa-btn" id="touchSwapBtn">⇄ CAR/BIKE</button>
+                    <button class="sa-btn" data-power="emp">⚡ EMP <b id="sqEmp">2</b></button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: TELEMETRY + LIVE STREAMER CHAOS DECK + FEED -->
+            <aside class="side-panel right-panel">
+                <section class="glass-card tele-card">
+                    <div class="card-head">
+                        <h3>📊 Run Telemetry</h3>
+                        <span class="pill-mini" id="activeRideBadge">Apex GT</span>
+                    </div>
+                    <div class="tele-grid">
+                        <div class="tele-box">
+                            <span>Near Misses</span>
+                            <strong id="statNearMiss" class="gold">0</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Max Combo</span>
+                            <strong id="statMaxCombo" class="pink">0x</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Traffic Smashed</span>
+                            <strong id="statSmashed" class="cyan">0</strong>
+                        </div>
+                        <div class="tele-box">
+                            <span>Coins Banked</span>
+                            <strong id="statCoins">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Fire live YouTube chat challenges anytime using keys <kbd>1</kbd>–<kbd>5</kbd>!</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="police" title="Spawn Police Interceptor Pursuit! [1]">
+                            <span>🚨</span> Police <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="trucks" title="Heavy Semi-Truck Convoy! [2]">
+                            <span>🚛</span> Convoy <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="nitro" title="Instant 100% Super Nitro! [3]">
+                            <span>🚀</span> Nitro <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="coins" title="Golden Coin Rain across lanes! [4]">
+                            <span>🪙</span> Coins <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="morph" title="LIVE MID-RUN MORPH: Car ↔ Bike! [5]">
+                            <span>⚡</span> Live Morph: Car ↔ Bike! <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Highlight Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>🔥 Stunt Feed</h3>
+                        <span class="pill-mini">LIVE</span>
+                    </div>
+                    <ul class="highlight-feed" id="highlightFeed"></ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> or <strong>Mouse/Touch</strong> Steer</span>
+            <span><kbd>W</kbd>/<kbd>↑</kbd> Boost / Bike Wheelie</span>
+            <span><kbd>S</kbd>/<kbd>↓</kbd> Brake</span>
+            <span><kbd>Space</kbd> Nitro Overdrive</span>
+            <span><kbd>X</kbd> Swap Car ↔ Bike</span>
+            <span><kbd>Q</kbd> EMP • <kbd>E</kbd> Slow-Mo</span>
+            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>T</kbd> World</span>
+        </footer>
+    </div>
+
+    <script src="js/vehicles.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/highway.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

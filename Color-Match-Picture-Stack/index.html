@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Match Puzzle — Multi-Player Picture Stack & Color Sorting</title>
+    <meta name="description" content="Play the color matching bead stack and multi-player football picture puzzle. Sort colorful beads or arrange mixed plates from 1 to N to assemble Ronaldo, Messi, Neymar, and Mbappe portraits.">
+    
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="wood">
+    <!-- Confetti Particle Celebration Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="game-app">
+        <!-- Top Navigation & Stats Bar -->
+        <header class="game-header">
+            <div class="brand-section">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="6" r="3" />
+                        <circle cx="12" cy="12" r="3" />
+                        <circle cx="12" cy="18" r="3" />
+                        <line x1="12" y1="2" x2="12" y2="22" stroke="white" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div class="brand-titles">
+                    <h1>Color Match</h1>
+                    <span class="brand-tag">Bead Stack & Picture Puzzle</span>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Tabs -->
+            <div class="mode-switcher-container">
+                <button class="mode-tab-btn active" id="colorModeTab" title="Color Matching Puzzle [P]">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2z"></path>
+                    </svg>
+                    <span>Color Sort</span>
+                </button>
+                <button class="mode-tab-btn" id="pictureModeTab" title="Multi-Player Picture Stack [P]">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                    <span>Picture Stack</span>
+                </button>
+            </div>
+
+            <!-- View Mode Switcher (Horizontal 16:9 Full Screen vs Vertical 9:16 Video Frame) -->
+            <div class="view-switcher-container" role="group" aria-label="Video View Mode">
+                <button class="view-tab-btn active" id="horizontalViewTab" data-view="horizontal" title="Horizontal 16:9 — Full Screen Long Video [V]">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    </svg>
+                    <span>16:9</span>
+                </button>
+                <button class="view-tab-btn" id="verticalViewTab" data-view="vertical" title="Vertical 9:16 — Shorts & Reels Video Frame [V]">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+                    </svg>
+                    <span>9:16</span>
+                </button>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="game-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Moves</span>
+                    <span class="stat-value" id="moveCounter">0</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat-item">
+                    <span class="stat-label">Time</span>
+                    <span class="stat-value" id="timerDisplay">00:00</span>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="header-actions">
+                <!-- Bead Shape Toggle (Round ⚪ vs Square ⬛) -->
+                <button class="shape-toggle-btn" id="shapeToggleBtn" title="Toggle Bead Shape: Round vs Square [S]">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="12" r="8" />
+                    </svg>
+                    <span>Shape: Round</span>
+                </button>
+
+                <!-- Photo Replica Challenge Button -->
+                <button class="photo-challenge-btn" id="photoChallengeBtn" title="Play the exact 8-height wooden stand from your photo!">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <span>Photo Replica</span>
+                </button>
+
+                <button class="icon-btn" id="levelsBtn" title="Choose Level">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                </button>
+
+                <button class="icon-btn" id="customBtn" title="Custom Level Builder">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn" id="themeBtn" title="Switch Theme (El Clásico: Ronaldo vs Messi, Wood, Ebony, Cyber, Ceramic)">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn" id="muteBtn" title="Toggle Sound [M]">
+                    <svg viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn" id="rulesBtn" title="How To Play">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </button>
+
+                <button class="icon-btn" id="fullscreenBtn" title="Toggle Fullscreen [F]">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Game Arena -->
+        <main class="game-stage-container">
+            <!-- Level Banner -->
+            <div class="level-banner">
+                <div class="level-title-row">
+                    <h2 class="level-title" id="levelTitle">Level 1: First Steps</h2>
+                    <div class="level-stars">
+                        <span class="level-star active">★</span>
+                        <span class="level-star active">★</span>
+                        <span class="level-star active">★</span>
+                    </div>
+                </div>
+                <p class="level-subtitle" id="levelSubtitle">Tap a rod to lift the top bead, then tap another rod to drop it</p>
+                <!-- Vertical 9:16 Frame Studio Controls (Shown only in 9:16 Vertical Mode) -->
+                <div class="vertical-frame-panel" id="verticalFramePanel">
+                    <div class="vfp-row">
+                        <span class="vfp-badge">9:16 Video Frame</span>
+                        <span class="vfp-size" id="verticalFrameSize">9:16</span>
+                    </div>
+                    <div class="vfp-actions">
+                        <button class="vfp-btn" id="toggleFrameGuideBtn" title="Toggle 9:16 OBS border outline">Hide Guide</button>
+                        <button class="vfp-btn vfp-btn-accent" id="pureVerticalBtn" title="Hide sidebars for clean 9:16 capture [C]">Clean Focus</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-toolbar for Picture Mode (Matches & Solo Superstars) -->
+            <div class="picture-mode-toolbar" id="pictureModeToolbar">
+                <!-- Group 1: Match Battles -->
+                <div class="pic-tool-group">
+                    <span class="pic-tool-label">⚔️ Matches:</span>
+                    <div class="pic-btn-row">
+                        <button class="pic-round-btn active" data-match="duel" title="The Ultimate Clash: Cristiano Ronaldo vs Lionel Messi">
+                            <span class="duel-pill-icon">⚔️</span>
+                            <strong>Ronaldo vs Messi</strong>
+                            <span class="match-subtag">Duel</span>
+                        </button>
+                        <button class="pic-round-btn" data-match="4" title="4 Superstars: CR7, Messi, Neymar, Mbappé">4 Stars (+ Neymar & Mbappé)</button>
+                        <button class="pic-round-btn" data-match="6" title="6 Superstars (+ Haaland & Jude Bellingham)">6 Stars (+ Haaland & Jude)</button>
+                        <button class="pic-round-btn" data-match="8" title="All 8 World Stars Royale">8 All-Stars Royale</button>
+                    </div>
+                </div>
+
+                <!-- Group 2: Solo Star (8 Slices) for ALL 8 Superstars -->
+                <div class="pic-tool-group">
+                    <span class="pic-tool-label">⭐ Solo Star (8 Slices):</span>
+                    <div class="pic-btn-row">
+                        <button class="pic-solo-btn" data-solo="ronaldo" style="--btn-color: #ef4444;" title="Play Solo Cristiano Ronaldo (8 Slices)">
+                            <span class="solo-badge">CR7</span> Ronaldo
+                        </button>
+                        <button class="pic-solo-btn" data-solo="messi" style="--btn-color: #0284c7;" title="Play Solo Lionel Messi (8 Slices)">
+                            <span class="solo-badge">LM10</span> Messi
+                        </button>
+                        <button class="pic-solo-btn" data-solo="neymar" style="--btn-color: #eab308;" title="Play Solo Neymar Jr (8 Slices)">
+                            <span class="solo-badge">NJR10</span> Neymar
+                        </button>
+                        <button class="pic-solo-btn" data-solo="mbappe" style="--btn-color: #8b5cf6;" title="Play Solo Kylian Mbappé (8 Slices)">
+                            <span class="solo-badge">KM7</span> Mbappé
+                        </button>
+                        <button class="pic-solo-btn" data-solo="haaland" style="--btn-color: #06b6d4;" title="Play Solo Erling Haaland (8 Slices)">
+                            <span class="solo-badge">EH9</span> Haaland
+                        </button>
+                        <button class="pic-solo-btn" data-solo="bellingham" style="--btn-color: #f59e0b;" title="Play Solo Jude Bellingham (8 Slices)">
+                            <span class="solo-badge">JB5</span> Bellingham
+                        </button>
+                        <button class="pic-solo-btn" data-solo="salah" style="--btn-color: #10b981;" title="Play Solo Mohamed Salah (8 Slices)">
+                            <span class="solo-badge">MO11</span> Salah
+                        </button>
+                        <button class="pic-solo-btn" data-solo="debruyne" style="--btn-color: #ec4899;" title="Play Solo Kevin De Bruyne (8 Slices)">
+                            <span class="solo-badge">KDB17</span> De Bruyne
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-column play arena (Stand + Multi-Player Reference Card) -->
+            <div class="play-arena-wrapper">
+                <!-- Reference Target Card -->
+                <aside class="picture-reference-card" id="pictureRefCard" style="display: none;">
+                    <div class="ref-card-header">
+                        <span>Target Reference</span>
+                        <span style="font-size:0.65rem; color:var(--text-muted);">Click to switch:</span>
+                    </div>
+
+                    <!-- Player Switcher Tabs -->
+                    <div class="player-ref-tabs" id="playerRefTabs">
+                        <!-- Populated dynamically via game.js -->
+                    </div>
+
+                    <div class="ref-img-wrap">
+                        <img id="refPlayerImg" src="ronaldo.jpg" alt="Player Target Reference">
+                        <div class="ref-slice-guides" id="refSliceGuides">
+                            <!-- Populated dynamically via game.js -->
+                        </div>
+                    </div>
+
+                    <div class="ref-info-box">
+                        <strong id="refPlayerName" style="color: #ef4444;">Cristiano Ronaldo</strong>
+                        Sort plates from 1 (Top) to 6 (Bottom) on any spindle!
+                    </div>
+
+                    <!-- Live Player Assembly Status List -->
+                    <div class="player-progress-list" id="playerProgressList">
+                        <!-- Populated dynamically via game.js -->
+                    </div>
+                </aside>
+
+                <!-- Stand Main Area -->
+                <div class="stand-main-area" id="standMainArea">
+                    <div class="abacus-stand-wrapper" id="abacusStandWrapper">
+                        <!-- Dynamically rendered 1-tier (16:9 / compact) or 2-tier (9:16 multi-peg) wooden stand(s) -->
+                        <div class="stand-tiers-container" id="standTiersContainer"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Floating Exit Button for Vertical Clean Focus Mode (Outside 9:16 Frame) -->
+        <button class="exit-clean-focus-btn" id="exitCleanFocusBtn" title="Exit Clean Focus [C / Esc]">
+            Show Controls
+        </button>
+
+        <!-- Bottom Game Actions Toolbar -->
+        <footer class="game-controls-bar">
+            <button class="action-btn" id="undoBtn" title="Undo Last Move [U]">
+                <svg viewBox="0 0 24 24">
+                    <polyline points="1 4 1 10 7 10"></polyline>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>Undo</span>
+                <span class="btn-badge" id="undoBadge">0</span>
+            </button>
+
+            <button class="action-btn" id="restartBtn" title="Restart Level [R]">
+                <svg viewBox="0 0 24 24">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                </svg>
+                <span>Restart</span>
+            </button>
+
+            <button class="action-btn btn-hint" id="hintBtn" title="Get Move Hint [H]">
+                <svg viewBox="0 0 24 24">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+                <span>Hint</span>
+            </button>
+
+            <button class="action-btn btn-extra-rod" id="extraRodBtn" title="Add +1 Spare Peg to Get Unstuck [+]">
+                <svg viewBox="0 0 24 24">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>+1 Extra Peg</span>
+            </button>
+        </footer>
+
+        <!-- Laptop Keyboard Helpers -->
+        <div class="keyboard-bar">
+            <span>Controls:</span>
+            <kbd>1</kbd>-<kbd>0</kbd> Move Peg &bull;
+            <kbd>V</kbd> View (16:9 / 9:16) &bull;
+            <kbd>S</kbd> Shape &bull;
+            <kbd>P</kbd> Picture Mode &bull;
+            <kbd>U</kbd> Undo &bull;
+            <kbd>R</kbd> Restart &bull;
+            <kbd>H</kbd> Hint &bull;
+            <kbd>+</kbd> Extra Peg &bull;
+            <kbd>M</kbd> Mute &bull;
+            <kbd>F</kbd> Fullscreen
+        </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. Victory Celebration Modal -->
+    <div class="modal-backdrop" id="victoryModal">
+        <div class="modal-card victory-card">
+            <div class="victory-icon-wrap">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="#ffffff">
+                    <path d="M6 9V2h12v7a6 6 0 0 1-5 5.91V19h3v2H8v-2h3v-4.09A6 6 0 0 1 6 9zm2-5v5a4 4 0 0 0 8 0V4H8z"/>
+                </svg>
+            </div>
+            <h2>Level Completed!</h2>
+            <p style="color: var(--text-secondary); margin-top: 4px;">Magnificent puzzle craftsmanship!</p>
+
+            <div class="victory-stars-row">
+                <span class="victory-star-icon">★</span>
+                <span class="victory-star-icon">★</span>
+                <span class="victory-star-icon">★</span>
+            </div>
+
+            <div class="victory-stats-grid">
+                <div class="victory-stat-box">
+                    <span class="v-stat-num" id="victoryMoves">0</span>
+                    <span class="v-stat-name">Moves</span>
+                </div>
+                <div class="victory-stat-box">
+                    <span class="v-stat-num" id="victoryPar">0</span>
+                    <span class="v-stat-name">Par</span>
+                </div>
+                <div class="victory-stat-box">
+                    <span class="v-stat-num" id="victoryTime">00:00</span>
+                    <span class="v-stat-name">Time</span>
+                </div>
+            </div>
+
+            <div class="modal-buttons-row">
+                <button class="btn-secondary-action" id="replayVictoryBtn">Replay</button>
+                <button class="btn-primary-action" id="nextLevelBtn">Next Level &rarr;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Campaign Levels Selector Modal -->
+    <div class="modal-backdrop" id="levelsModal">
+        <div class="modal-card">
+            <button class="modal-close-btn" aria-label="Close modal">&times;</button>
+            <h2 style="margin-bottom: 6px;">Select Level</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Choose a puzzle to play or replay</p>
+            <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+    </div>
+
+    <!-- 3. Custom Puzzle Generator Modal -->
+    <div class="modal-backdrop" id="customModal">
+        <div class="modal-card">
+            <button class="modal-close-btn" aria-label="Close modal">&times;</button>
+            <h2 style="margin-bottom: 6px;">Custom Puzzle Builder</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px;">
+                Design your own guaranteed-solvable color matching puzzle
+            </p>
+
+            <div class="config-group">
+                <div class="config-label">
+                    <span>Number of Colors:</span>
+                    <span id="colorsVal">4</span>
+                </div>
+                <input type="range" class="range-slider" id="customColors" min="2" max="6" value="4" 
+                       oninput="document.getElementById('colorsVal').textContent = this.value">
+            </div>
+
+            <div class="config-group">
+                <div class="config-label">
+                    <span>Stack Height (Beads per Rod):</span>
+                    <span id="heightVal">5</span>
+                </div>
+                <input type="range" class="range-slider" id="customCapacity" min="3" max="8" value="5"
+                       oninput="document.getElementById('heightVal').textContent = this.value">
+            </div>
+
+            <div class="config-group">
+                <div class="config-label">
+                    <span>Empty Spare Rods:</span>
+                    <span id="emptyVal">2</span>
+                </div>
+                <input type="range" class="range-slider" id="customEmpty" min="1" max="2" value="2"
+                       oninput="document.getElementById('emptyVal').textContent = this.value">
+            </div>
+
+            <button class="btn-primary-action" id="startCustomBtn" style="width: 100%; margin-top: 10px;">
+                Generate & Play Puzzle
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. How to Play & Rules Modal -->
+    <div class="modal-backdrop" id="rulesModal">
+        <div class="modal-card">
+            <button class="modal-close-btn" aria-label="Close modal">&times;</button>
+            <h2 style="margin-bottom: 14px;">How to Play</h2>
+            <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary);">
+                <div>
+                    <strong style="color: var(--accent-gold);">1. Color Sort Mode:</strong><br>
+                    Tap any spindle to lift the top bead. Drop it onto an <strong>empty spindle</strong> or on top of a bead of the <strong>exact same color</strong>. Sort all spindles into single uniform colors to win!
+                </div>
+                <div>
+                    <strong style="color: var(--accent-gold);">2. Multi-Player Picture Stack:</strong><br>
+                    Slices of multiple football legends (<strong>Cristiano Ronaldo, Lionel Messi, Neymar Jr, and Kylian Mbappé</strong>) are jumbled together across the spindles!
+                    <ul style="margin-left: 20px; margin-top: 4px;">
+                        <li>🔴 <strong>Cristiano Ronaldo (CR7)</strong>: Crimson Red plates</li>
+                        <li>🔵 <strong>Lionel Messi (LM10)</strong>: Sky Blue plates</li>
+                        <li>🟡 <strong>Neymar Jr (NJR10)</strong>: Canary Yellow plates</li>
+                        <li>🟣 <strong>Kylian Mbappé (KM7)</strong>: Royal Purple plates</li>
+                    </ul>
+                    Sort each player onto their own spindle from <strong>#1 at the top</strong> down to <strong>#N at the bottom</strong> to reveal all complete portraits!
+                </div>
+                <div>
+                    <strong style="color: var(--accent-gold);">3. Video View Modes (16:9 &amp; 9:16):</strong><br>
+                    Press <kbd>V</kbd> or use the header toggle to switch between <strong>16:9 Horizontal</strong> (covers the entire screen for long-form landscape videos) and <strong>9:16 Vertical</strong> (full-height 9:16 portrait video frame with all pegs &amp; beads fully covered inside).
+                </div>
+                <div>
+                    <strong style="color: var(--accent-gold);">4. Round &amp; Square Shapes:</strong><br>
+                    Click the <strong>Shape</strong> button (or press <kbd>S</kbd>) anytime to toggle between <strong>Round Beads ⚪</strong> and <strong>Square Blocks / Plates ⬛</strong>.
+                </div>
+                <div>
+                    <strong style="color: var(--accent-gold);">💡 Pro Tips:</strong><br>
+                    Use <kbd>1-0</kbd> on your keyboard for fast moves, <kbd>V</kbd> for 16:9 / 9:16 View, <kbd>C</kbd> for Clean Focus in 9:16, <kbd>U</kbd> to Undo, <kbd>H</kbd> for Hints, and <kbd>+</kbd> for +1 Extra Peg!
+                </div>
+            </div>
+        </div>
+    </div><!-- /.game-app -->
+
+    <!-- Scripts -->
+    <script src="js/audio.js"></script>
+    <script src="js/solver.js"></script>
+    <script src="js/generator.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/confetti.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
