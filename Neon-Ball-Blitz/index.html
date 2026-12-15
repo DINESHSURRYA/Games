@@ -45,6 +45,18 @@
 
             <!-- Utility Controls -->
             <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Themes, Modes, Speed, Perks, Powers & Chaos!) [O]">
+                    <span>🤖</span>
+                    <span id="autoBtnLabel">Auto Play</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span>🎮</span>
+                    <span id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span>🖥️</span>
+                    <span id="wideBtnLabel">16:9 Full</span>
+                </button>
                 <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
                     <span>📱</span>
                     <span id="shortsBtnLabel">9:16 Shorts</span>
@@ -54,6 +66,14 @@
                     <span id="themeBtnName">Cyber</span>
                 </button>
                 <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span id="pauseBtnIcon">⏸️</span>
+                    <span id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Game & Auto Mode [Backspace]">
+                    <span>⏹️</span>
+                    <span>Stop</span>
+                </button>
                 <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
                 <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
             </div>
@@ -173,6 +193,50 @@
                     <!-- Combo Counter Badge -->
                     <div class="combo-pill hidden" id="comboPill">
                         🔥 <span id="comboCountVal">12</span> HITS!
+                    </div>
+
+                    <!-- Minimal Floating HUD & Exit (Visible Only in Game-Only Fullscreen Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>W<b id="soloWaveVal">1</b></span>
+                        <span>•</span>
+                        <span>SCORE <b id="soloScoreVal">0</b></span>
+                        <span>•</span>
+                        <span><b id="soloBallsVal">×6</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Auto-Play AI [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Run [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn" data-solo-mode="endless">🏆 Endless</button>
+                        <button class="solo-dock-btn" data-solo-mode="swarm">🔥 Swarm</button>
+                        <button class="solo-dock-btn" data-solo-mode="bossrush">👑 Boss</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" id="soloSpeedBtn" title="Cycle Volley Speed [S]">⚡ Speed</button>
+                        <button class="solo-dock-btn" data-power="nuke" title="Row Nuke [Q]">💣 Nuke</button>
+                        <button class="solo-dock-btn" data-power="doubleVolley" title="2X Volley [W]">⚡ 2X</button>
+                        <button class="solo-dock-btn" data-power="plasma" title="Plasma [E]">🔥 Plasma</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Theme [T]">🎨 Theme</button>
+                    </div>
+
+                    <!-- PAUSE / STOP OVERLAY -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="gameover-card pause-card">
+                            <div class="go-emoji" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">GAME PAUSED</h2>
+                            <p class="go-sub" id="pauseOverlaySub">Volley frozen — resume right where you left off!</p>
+                            <div class="pause-actions-stack">
+                                <button class="play-again-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- ROGUELIKE PERK PICKER OVERLAY -->
@@ -304,7 +368,12 @@
             <span><kbd>S</kbd> Speed 1X-3X</span>
             <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
             <span><kbd>1</kbd>-<kbd>5</kbd> Live Chaos</span>
-            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>O</kbd> Auto Play</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>P</kbd> Game Only</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> Cycle View</span>
             <span><kbd>T</kbd> Theme</span>
         </footer>
     </div>
@@ -313,6 +382,7 @@
     <script src="js/audio.js"></script>
     <script src="js/engine.js"></script>
     <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
     <script src="js/game.js"></script>
 </body>
 </html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEGA RAMP STUNT JUMP — Viral Sky Ramp Arcade</title>
+    <meta name="description" content="Launch supercars, monster trucks, school buses, and cyber tanks off a colossal GTA-style sky ramp! Chain mid-air flips, flaming rings, giant bowling strikes, and 1000m+ bullseye jumps.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="sunset" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🌅</div>
+                <div class="brand-text">
+                    <h1>MEGA RAMP <span class="brand-accent">STUNT JUMP</span></h1>
+                    <p id="themeTagline">Los Santos Sunset — Colossal Sky Ramp!</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="distance" title="Impossible Distance Record — Chain Flaming Rings & Backflips for 1000m+!">
+                    <span>🚀</span> Distance
+                </button>
+                <button class="mode-pill" data-mode="bowling" title="Giant Bowling Crash — Smash 20+ Giant Neon Bowling Pins & Barrels!">
+                    <span>🎳</span> Bowling
+                </button>
+                <button class="mode-pill" data-mode="bullseye" title="Sky Target Bullseye — Precision Rocket Landing on 100–1000pt Ocean Rings!">
+                    <span>🎯</span> Bullseye
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Launches, Flips, Vehicles, Worlds, Modes & Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Play</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Sky World [T]">
+                    <span class="btn-ico" id="themeBtnIcon">🌅</span>
+                    <span class="btn-lbl" id="themeBtnName">Sunset</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Game & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Jump [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout (Auto-adapts to 16:9, Full Game & 9:16 Shorts) -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Stunt Garage (6 Vehicles) + Tactical Powers -->
+            <aside class="side-panel left-panel">
+                <!-- Stunt Garage -->
+                <section class="glass-card garage-card">
+                    <div class="card-head">
+                        <h3>🏁 Stunt Garage</h3>
+                        <span class="pill-mini accent" id="activeVehiclePill">Apex GT</span>
+                    </div>
+                    <div class="vehicle-grid" id="vehicleGrid">
+                        <!-- Populated dynamically by game.js -->
+                    </div>
+                </section>
+
+                <!-- Tactical Powers [Q/W/E] -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>⚡ Tactical Powers</h3>
+                        <span class="pill-mini accent">Refills on Stunts!</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerAfterburnerBtn" data-power="afterburner" title="Super Rocket Thrust — Full Nitro & 2X Afterburner Blast! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">🔥</span>
+                                <div class="power-info">
+                                    <strong>Afterburner</strong>
+                                    <small>Super Rocket Thrust <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="afterburnerCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerLowgBtn" data-power="lowg" title="Moon Low-Gravity Float — Soar 2X Higher & Chain Flips! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">🌙</span>
+                                <div class="power-info">
+                                    <strong>Moon Low-G</strong>
+                                    <small>Low-Gravity Float <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="lowgCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerSuperrampBtn" data-power="superramp" title="2X Super Ramp — Hyper Launch Velocity Kick! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">⚡</span>
+                                <div class="power-info">
+                                    <strong>Super Ramp</strong>
+                                    <small>2X Launch Speed <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="superrampCount">2</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: Telemetry HUD + Nitro Bar + Cinematic Stunt Canvas -->
+            <section class="arena-column">
+                <!-- Compact HUD Strip -->
+                <div class="hud-strip">
+                    <div class="hud-box dist-box">
+                        <span class="hud-label">DISTANCE</span>
+                        <span class="hud-value cyan" id="distanceValue">0m</span>
+                    </div>
+
+                    <div class="hud-box best-box">
+                        <span class="hud-label">BEST DIST</span>
+                        <span class="hud-value gold" id="bestDistValue">0m</span>
+                    </div>
+
+                    <div class="hud-box score-box">
+                        <span class="hud-label">SCORE</span>
+                        <span class="hud-value" id="scoreValue">0</span>
+                    </div>
+
+                    <div class="hud-box speed-box">
+                        <span class="hud-label">SPEED</span>
+                        <span class="hud-value pink" id="speedValue">0 km/h</span>
+                    </div>
+
+                    <div class="hud-box flips-box">
+                        <span class="hud-label">FLIPS</span>
+                        <span class="hud-value" id="flipsValue">0x</span>
+                    </div>
+                </div>
+
+                <!-- Rocket Afterburner Nitro Gauge -->
+                <div class="nitro-bar-wrap" id="nitroWrap">
+                    <div class="nitro-meta">
+                        <span class="nitro-title" id="nitroTitle">🚀 ROCKET AFTERBURNER</span>
+                        <span class="nitro-status" id="nitroStatus">Hold SPACE / Click to fire jets • A / D to Flip!</span>
+                    </div>
+                    <div class="nitro-track">
+                        <div class="nitro-fill" id="nitroFill" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Power / Chaos Event Banner -->
+                <div class="action-banner hidden" id="actionBanner">
+                    <span id="actionBannerText">🔥 AFTERBURNER OVERDRIVE ENGAGED!</span>
+                </div>
+
+                <!-- Main Stunt Canvas Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Live Stunt Callout Badge -->
+                    <div class="stunt-pill hidden" id="stuntPill">
+                        🔥 TRIPLE BACKFLIP!
+                    </div>
+
+                    <!-- Active Boost / Chaos Badge -->
+                    <div class="boost-badge hidden" id="boostBadge">
+                        ⚡ 2X SUPER RAMP!
+                    </div>
+
+                    <!-- Touch / On-Canvas Quick Flip & Boost Controls (for touch or mouse play) -->
+                    <div class="canvas-controls-bar" id="canvasControlsBar">
+                        <button class="touch-ctrl-btn" id="touchBackflipBtn" title="Backflip [A / ←]">↺ Flip <kbd>A</kbd></button>
+                        <button class="touch-ctrl-btn boost-main" id="touchBoostBtn" title="Hold to Launch & Rocket Boost [Space]">🚀 BOOST <kbd>Space</kbd></button>
+                        <button class="touch-ctrl-btn" id="touchFrontflipBtn" title="Frontflip [D / →]">↻ Flip <kbd>D</kbd></button>
+                    </div>
+
+                    <!-- Minimal Floating HUD & Exit (Visible Only in Full Game Solo Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>DIST <b id="soloDistVal">0m</b></span>
+                        <span>•</span>
+                        <span>BEST <b id="soloBestVal">0m</b></span>
+                        <span>•</span>
+                        <span>SCORE <b id="soloScoreVal">0</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Jump [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn" data-solo-mode="distance">🚀 Distance</button>
+                        <button class="solo-dock-btn" data-solo-mode="bowling">🎳 Bowling</button>
+                        <button class="solo-dock-btn" data-solo-mode="bullseye">🎯 Bullseye</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" id="soloVehicleBtn" title="Next Vehicle [C]">🏎️ Ride</button>
+                        <button class="solo-dock-btn" data-power="afterburner" title="Afterburner [Q]">🔥 Rocket</button>
+                        <button class="solo-dock-btn" data-power="lowg" title="Moon Low-G [W]">🌙 Low-G</button>
+                        <button class="solo-dock-btn" data-power="superramp" title="Super Ramp [E]">⚡ 2X Ramp</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch World [T]">🌍 World</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">GAME PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Engines idling on the sky ramp — resume anytime!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Jump Complete / Run Summary Overlay -->
+                    <div class="overlay-screen hidden" id="runSummaryOverlay">
+                        <div class="overlay-card">
+                            <div class="overlay-badge" id="summaryEmoji">🏆</div>
+                            <h2 id="summaryTitle">MEGA JUMP COMPLETE!</h2>
+                            <p class="overlay-sub" id="summarySubtitle">Insane airtime off the sky ramp!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>DISTANCE</span>
+                                    <strong class="cyan" id="finalDistVal">0m</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>JUMP SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BEST DISTANCE</span>
+                                    <strong class="gold" id="finalBestDistVal">0m</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>FLIPS / PINS</span>
+                                    <strong class="pink" id="finalFlipsVal">0 / 0</strong>
+                                </div>
+                            </div>
+
+                            <div class="new-record-ribbon hidden" id="newRecordRibbon">
+                                🏆 NEW PERSONAL DISTANCE RECORD! 🏆
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                🚀 LAUNCH AGAIN <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Quick Bar (Shown in 9:16 Shorts Mode & Narrow Screens) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="afterburner">🔥 Rocket <b id="sqAfterburner">3</b></button>
+                    <button class="sq-btn" data-power="lowg">🌙 Low-G <b id="sqLowg">2</b></button>
+                    <button class="sq-btn" data-power="superramp">⚡ 2X <b id="sqSuperramp">2</b></button>
+                    <button class="sq-btn sq-ride" id="sqVehicleBtn">🏎️ Ride</button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🌍 World</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Career Records, Streamer Chaos Deck & Stunt Feed -->
+            <aside class="side-panel right-panel">
+                <!-- Live Run Telemetry & Career Records -->
+                <section class="glass-card stats-card">
+                    <div class="card-head">
+                        <h3>📊 Stunt Records</h3>
+                        <span class="pill-mini" id="comboPeakPill">Streak 0</span>
+                    </div>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <span class="tele-lbl">Best Score</span>
+                            <strong id="statBestScore" class="gold">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Bowling Strikes</span>
+                            <strong id="statStrikes" class="pink">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Rings Hit</span>
+                            <strong id="statRings" class="cyan">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Pins Smashed</span>
+                            <strong id="statPins">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger wild live stunt modifiers with keys <kbd>1</kbd>–<kbd>5</kbd> anytime mid-flight!</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="barrels" title="Explosive Barrel Storm [1]">
+                            <span>💥</span> Barrels <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="tailwind" title="Mega Jet Tailwind [2]">
+                            <span>🌪️</span> Tailwind <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="giant" title="Giant Vehicle Scale [3]">
+                            <span>🦖</span> Giant <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="multirings" title="Bonus Flaming Rings [4]">
+                            <span>🔥</span> Rings+ <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="swapride" title="Random Ride Morph! [5]">
+                            <span>🔀</span> Random Ride Morph! <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Live Stunt Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>🔥 Stunt Feed</h3>
+                        <span class="pill-mini">LIVE</span>
+                    </div>
+                    <ul class="highlight-feed" id="stuntFeed">
+                        <li class="feed-item">🚀 Hold <kbd>Space</kbd> or Click to fire Rocket Afterburner!</li>
+                        <li class="feed-item">🔄 Press <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> mid-air to chain flips!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><kbd>Space</kbd> / <strong>Click</strong> Launch &amp; Rocket Boost</span>
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Mid-Air Flips</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chaos Deck</span>
+            <span><kbd>C</kbd> Next Ride</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd>/<kbd>G</kbd>/<kbd>V</kbd> Views</span>
+            <span><kbd>T</kbd> World</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/vehicles.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

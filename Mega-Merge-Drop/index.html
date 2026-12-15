@@ -46,6 +46,18 @@
 
             <!-- Quick Utility Actions -->
             <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Themes, Modes, Power-Ups & Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Play</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
                 <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
                     <span class="btn-ico">📱</span>
                     <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
@@ -55,6 +67,14 @@
                     <span class="btn-lbl" id="themeBtnName">Fruits</span>
                 </button>
                 <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Game & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
                 <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
                 <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
             </div>
@@ -177,6 +197,48 @@
                     <!-- Fever Badge Overlay -->
                     <div class="fever-badge hidden" id="feverBadge">
                         ⚡ 2X FEVER OVERDRIVE!
+                    </div>
+
+                    <!-- Minimal Floating HUD & Exit (Visible Only in Game-Only Fullscreen Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>SCORE <b id="soloScoreVal">0</b></span>
+                        <span>•</span>
+                        <span>BEST <b id="soloBestVal">0</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Auto-Play AI [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Run [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn" data-solo-mode="classic">🏆 Classic</button>
+                        <button class="solo-dock-btn" data-solo-mode="blitz">⚡ Blitz</button>
+                        <button class="solo-dock-btn" data-solo-mode="chaos">🌪️ Chaos</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" id="soloHoldBtn" title="Swap Hold Orb [C]">🔄 Hold</button>
+                        <button class="solo-dock-btn" data-power="shake" title="Jar Quake [Q]">🌋 Quake</button>
+                        <button class="solo-dock-btn" data-power="laser" title="Laser [E]">🔫 Laser</button>
+                        <button class="solo-dock-btn" data-power="evolve" title="Evolve [W]">✨ Evolve</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Theme [T]">🎨 Theme</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">GAME PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Take a breather — resume right where you left off!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Game Over / Run Summary Modal Overlay -->
@@ -306,7 +368,12 @@
             <span><kbd>Space</kbd> Drop</span>
             <span><kbd>C</kbd> Hold/Swap</span>
             <span><kbd>Q</kbd><kbd>E</kbd><kbd>W</kbd> Power-Ups</span>
-            <span><kbd>V</kbd> 9:16 Shorts View</span>
+            <span><kbd>O</kbd> Auto Play</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>P</kbd> Game Only</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> Cycle View</span>
             <span><kbd>T</kbd> Theme</span>
             <span><kbd>M</kbd> Mute</span>
         </footer>
@@ -317,6 +384,7 @@
     <script src="js/audio.js"></script>
     <script src="js/physics.js"></script>
     <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
     <script src="js/game.js"></script>
 </body>
 </html>

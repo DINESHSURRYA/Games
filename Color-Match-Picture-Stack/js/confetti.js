@@ -5,7 +5,7 @@ class ConfettiEngine {
         if (!this.canvas) return;
         this.ctx = this.canvas.getContext('2d');
         this.particles = [];
-        this.animId = null;
+        this.bgLoop = null;
         // Move canvas inside the ratio-shell so it stays within the 9:16 area
         const shell = document.querySelector('.ratio-shell');
         if (shell && this.canvas.parentNode !== shell) {
@@ -54,34 +54,52 @@ class ConfettiEngine {
             });
         }
 
-        if (!this.animId) {
-            this.loop();
+        if (!this.bgLoop) {
+            this.bgLoop = new BackgroundRuntime.Loop(
+                (dt) => this.step(dt),
+                () => this.render(),
+                { fps: 60, maxStepDt: 0.05, substepDt: 1 / 60, maxCatchup: 0.5 }
+            );
         }
+        this.bgLoop.start();
     }
 
-    loop() {
+    step(dt) {
         if (!this.ctx) return;
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const scale = dt * 60;
 
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
-            p.vx *= p.drag;
-            p.vy *= p.drag;
-            p.vy += p.gravity;
-            p.x += p.vx;
-            p.y += p.vy;
-            p.rotation += p.vRot;
-            p.opacity -= p.decay;
+            const dragPow = Math.pow(p.drag, scale);
+            p.vx *= dragPow;
+            p.vy *= dragPow;
+            p.vy += p.gravity * scale;
+            p.x += p.vx * scale;
+            p.y += p.vy * scale;
+            p.rotation += p.vRot * scale;
+            p.opacity -= p.decay * scale;
 
             if (p.opacity <= 0 || p.y > this.canvas.height) {
                 this.particles.splice(i, 1);
-                continue;
             }
+        }
 
+        if (this.particles.length === 0 && this.bgLoop) {
+            this.bgLoop.stop();
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+    }
+
+    render() {
+        if (!this.ctx) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        for (let i = 0; i < this.particles.length; i++) {
+            const p = this.particles[i];
             this.ctx.save();
             this.ctx.translate(p.x, p.y);
             this.ctx.rotate((p.rotation * Math.PI) / 180);
-            this.ctx.globalAlpha = p.opacity;
+            this.ctx.globalAlpha = Math.max(0, p.opacity);
             this.ctx.fillStyle = p.color;
 
             if (p.shape === 'rect') {
@@ -93,13 +111,6 @@ class ConfettiEngine {
             }
 
             this.ctx.restore();
-        }
-
-        if (this.particles.length > 0) {
-            this.animId = requestAnimationFrame(() => this.loop());
-        } else {
-            this.animId = null;
-            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         }
     }
 }

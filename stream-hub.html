@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Devdas Plays — 24/7 Overnight Auto-Stream Hub</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: rgba(9, 14, 28, 0.88);
+    --panel-strong: rgba(9, 14, 28, 0.96);
+    --border: rgba(56, 189, 248, 0.28);
+    --accent: #38bdf8;
+    --accent-2: #00f5d4;
+    --live: #ef4444;
+    --gold: #facc15;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    user-select: none;
+  }
+
+  /* Full-bleed game viewport */
+  #stageWrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    z-index: 1;
+  }
+
+  #stageWrap iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+
+  /* Invisible hover zone at top edge to wake controls */
+  #topHotspot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 18px;
+    z-index: 40;
+  }
+
+  /* Compact unobtrusive live broadcast pill (always clean for OBS) */
+  #livePill {
+    position: fixed;
+    bottom: 14px;
+    right: 16px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.28s ease, transform 0.25s ease, border-color 0.2s ease;
+  }
+
+  #livePill:hover {
+    border-color: var(--accent-2);
+    transform: translateY(-1px);
+  }
+
+  body.hud-hidden #livePill,
+  body.hud-hidden #controlBar,
+  body.hud-hidden #playlistDrawer {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(12px);
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--live);
+    box-shadow: 0 0 10px var(--live);
+    animation: pulseLive 1.4s infinite ease-in-out;
+    flex-shrink: 0;
+  }
+
+  .live-dot.paused {
+    background: var(--gold);
+    box-shadow: 0 0 10px var(--gold);
+    animation: none;
+  }
+
+  @keyframes pulseLive {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.65; }
+  }
+
+  .pill-sep {
+    color: rgba(148, 163, 184, 0.45);
+  }
+
+  .pill-game {
+    color: #fff;
+    max-width: 210px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pill-timer {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-2);
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  .pill-next {
+    color: var(--muted);
+    font-weight: 500;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Collapsible Top Broadcast Control Bar */
+  #controlBar {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-130%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 14px;
+    max-width: calc(100vw - 24px);
+    border-radius: 14px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #controlBar.open {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ctrl-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-right: 8px;
+    border-right: 1px solid rgba(148, 163, 184, 0.2);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+    color: var(--accent-2);
+  }
+
+  .ctrl-btn, .ctrl-select {
+    appearance: none;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: rgba(30, 41, 59, 0.72);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .ctrl-btn:hover, .ctrl-select:hover {
+    background: rgba(51, 65, 85, 0.9);
+    border-color: var(--accent);
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.96);
+  }
+
+  .ctrl-btn.active {
+    background: rgba(0, 245, 212, 0.18);
+    border-color: var(--accent-2);
+    color: var(--accent-2);
+  }
+
+  .ctrl-btn.danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+  }
+
+  .ctrl-select {
+    padding-right: 12px;
+  }
+
+  .ctrl-select option {
+    background: #0f172a;
+    color: #f8fafc;
+  }
+
+  .ctrl-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 0 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 11-Game Playlist Drawer */
+  #playlistDrawer {
+    position: fixed;
+    top: 72px;
+    right: 16px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    z-index: 65;
+    border-radius: 14px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+    padding: 12px;
+    display: none;
+  }
+
+  #playlistDrawer.open {
+    display: block;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  .drawer-head h3 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+
+  .playlist-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    margin-bottom: 5px;
+    background: rgba(30, 41, 59, 0.42);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .playlist-item:hover {
+    background: rgba(51, 65, 85, 0.65);
+  }
+
+  .playlist-item.current {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent);
+  }
+
+  .playlist-item.disabled {
+    opacity: 0.42;
+  }
+
+  .playlist-check {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent-2);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .playlist-icon {
+    font-size: 18px;
+    width: 24px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .playlist-info {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .playlist-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .playlist-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .playlist-play {
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .playlist-play:hover {
+    background: var(--accent);
+    color: #020617;
+  }
+
+  /* Broadcast Transition Card between games */
+  #transitionOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.94), rgba(2, 6, 23, 0.98));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+
+  #transitionOverlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .trans-badge {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 245, 212, 0.45);
+    background: rgba(0, 245, 212, 0.1);
+  }
+
+  .trans-icon {
+    font-size: 64px;
+    filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.5));
+    animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .trans-title {
+    font-size: clamp(26px, 4vw, 44px);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-align: center;
+    background: linear-gradient(90deg, #fff, #38bdf8, #00f5d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .trans-sub {
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 560px;
+    padding: 0 20px;
+  }
+
+  .trans-bar-track {
+    width: min(360px, 75vw);
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .trans-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #00f5d4);
+    transition: width 1.6s linear;
+  }
+
+  /* Subtle top progress hairline showing 10-min slot progress */
+  #slotProgressTrack {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.06);
+    z-index: 45;
+    pointer-events: none;
+  }
+
+  #slotProgressFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #00f5d4, #facc15);
+    transition: width 0.5s linear;
+  }
+
+  body.hud-hidden #slotProgressTrack {
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+  <div id="stageWrap"></div>
+  <div id="slotProgressTrack"><div id="slotProgressFill"></div></div>
+  <div id="topHotspot" title="Hover to open Overnight Stream Controls"></div>
+
+  <!-- Collapsible Top Broadcast Control Bar -->
+  <div id="controlBar">
+    <div class="ctrl-brand">
+      <span class="live-dot" id="barLiveDot"></span>
+      <span>24/7 AUTO STREAM</span>
+    </div>
+
+    <button class="ctrl-btn" id="prevBtn" title="Previous Game">⏮ Prev</button>
+    <button class="ctrl-btn" id="nextBtn" title="Switch to Next Game Now (N)">⏭ Next Game</button>
+    <button class="ctrl-btn active" id="pauseRotBtn" title="Pause/Resume 10-Min Auto Rotation (P)">⏸ Auto Rotate: ON</button>
+    <button class="ctrl-btn" id="shuffleBtn" title="Shuffle Game Order">🔀 Shuffle: OFF</button>
+
+    <select class="ctrl-select" id="durationSelect" title="Auto-switch game interval">
+      <option value="1">Every 1 min (Test)</option>
+      <option value="5">Every 5 min</option>
+      <option value="10" selected>Every 10 min</option>
+      <option value="15">Every 15 min</option>
+      <option value="20">Every 20 min</option>
+      <option value="30">Every 30 min</option>
+    </select>
+
+    <select class="ctrl-select" id="layoutSelect" title="Sync Layout across all games">
+      <option value="solo" selected>Full Entire Screen (100%)</option>
+      <option value="wide16x9">16:9 Full</option>
+      <option value="studio">16:9 Studio</option>
+      <option value="shorts">9:16 YouTube Shorts</option>
+      <option value="default">Layout: Game Default</option>
+    </select>
+
+    <button class="ctrl-btn" id="switchModeBtn" title="Force Switch Mode in current game">🎮 Switch Mode</button>
+    <button class="ctrl-btn" id="switchThemeBtn" title="Force Switch Theme in current game">🎨 Switch Theme</button>
+    <button class="ctrl-btn" id="playlistBtn" title="Open 11-Game Playlist">📋 Games (11)</button>
+    <button class="ctrl-btn" id="muteBtn" title="Mute / Unmute All Games">🔊 Audio</button>
+    <button class="ctrl-btn" id="hideHudBtn" title="Hide Overlay for Clean OBS Capture (Press H to restore)">👁 Hide HUD (H)</button>
+    <button class="ctrl-btn" id="fullscreenBtn" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+    <span class="ctrl-meta" id="uptimeMeta">Uptime 00:00:00</span>
+  </div>
+
+  <!-- 11-Game Playlist Drawer -->
+  <div id="playlistDrawer">
+    <div class="drawer-head">
+      <h3>🎮 Overnight Playlist (11 Games)</h3>
+      <button class="ctrl-btn" id="closeDrawerBtn" style="padding:3px 8px;">✕</button>
+    </div>
+    <div id="playlistItems"></div>
+  </div>
+
+  <!-- Compact Floating Live Pill -->
+  <div id="livePill" title="Click to toggle Broadcast Controls • Press H to hide HUD">
+    <span class="live-dot" id="pillLiveDot"></span>
+    <span class="pill-game" id="pillGameName">Starting Auto Stream...</span>
+    <span class="pill-sep">•</span>
+    <span class="pill-timer" id="pillCountdown">10:00</span>
+    <span class="pill-sep">•</span>
+    <span class="pill-next" id="pillNextName">Next: ...</span>
+  </div>
+
+  <!-- Smooth Transition Screen between Games -->
+  <div id="transitionOverlay">
+    <div class="trans-badge" id="transBadge">🔴 AUTO SWITCHING GAME</div>
+    <div class="trans-icon" id="transIcon">🎮</div>
+    <div class="trans-title" id="transTitle">Loading Game...</div>
+    <div class="trans-sub" id="transSub">Full Auto Mode ON • Auto-cycling Modes, Themes &amp; Chaos</div>
+    <div class="trans-bar-track"><div class="trans-bar-fill" id="transBarFill"></div></div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 11-GAME REGISTRY WITH EXACT SAME-ORIGIN AUTO-MODE, MODE & THEME ADAPTERS
+  // =========================================================================
+  const GAMES = [
+    {
+      id: 'Ring-Escape-Ball-Battle',
+      name: 'Ring Escape Ball Battle',
+      icon: '🌀',
+      genre: 'Musical Spinning-Ring Escape • Growing Ball • Multiply & 1v1 Duels',
+      path: 'Ring-Escape-Ball-Battle/index.html',
+      globalName: 'ringEscapeGame',
+      modes: ['escape', 'grow', 'multiply', 'duel'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay(true);
+        else if (g.isStopped || g.isRoundOver) g.startNewRound(g.mode);
+        else if (g.isPaused) g.resumeGame?.();
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.startNewRound?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Weapon-Ball-Battle-Royale',
+      name: 'Weapon Ball Battle Royale',
+      icon: '⚔️',
+      genre: 'Armed Bouncing Orbs • 1v1 Duels • 16-Country Royale & Boss',
+      path: 'Weapon-Ball-Battle-Royale/index.html',
+      globalName: 'weaponBallGame',
+      modes: ['duel', 'royale', 'boss'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay(true);
+        else if (g.isPaused || g.isStopped) g.toggleAutoPlay(true);
+      },
+      cycleTheme: (w, g) => w.document.getElementById('themeCycleBtn')?.click(),
+      cycleMode: (w, g, next) => g.startMatch?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Countryball-Marble-Race',
+      name: 'Countryball Marble Race',
+      icon: '🌍',
+      genre: '32-Nation Elimination Race • Rising Lava Survival & World Cup',
+      path: 'Countryball-Marble-Race/index.html',
+      globalName: 'countryballGame',
+      modes: ['elimination', 'lava', 'worldcup'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoMode),
+      ensureAuto: (w, g) => {
+        if (!g.autoMode) g.toggleAutoMode();
+        else if (g.isPaused || g.isStopped) g.resumeRace?.();
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.startNewRace?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Chat-Chaos-TNT-Tower',
+      name: 'Chat Chaos TNT Tower',
+      icon: '🧨',
+      genre: 'Voxel Block Tower • Live TNT, Nuke, Anvil, Meteor & Creeper Chaos',
+      path: 'Chat-Chaos-TNT-Tower/index.html',
+      globalName: 'chatChaosTNTGame',
+      modes: ['defense', 'demolition', 'endless'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay(true);
+        else if (g.isStopped) g.startNewRun(g.mode);
+        else if (g.isPaused) g.resumeGame?.();
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.startNewRun?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Mega-Ramp-Stunt-Jump',
+      name: 'Mega Ramp Stunt Jump',
+      icon: '🏎️',
+      genre: 'Sky Mega Ramp Jumps • Giant Bowling Crash & Ocean Bullseye Targets',
+      path: 'Mega-Ramp-Stunt-Jump/index.html',
+      globalName: 'megaRampGame',
+      modes: ['distance', 'bowling', 'bullseye'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.worldId || g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay();
+        else {
+          if (g.isPaused || g.isStopped) g.resumeGame?.();
+          if (g.isSummaryOpen) g.startNewJump?.(g.mode, true);
+        }
+      },
+      cycleTheme: (w, g) => g.cycleWorld?.(),
+      cycleMode: (w, g, next) => g.startNewJump?.(next, true),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'World-Cup-Knockout-Live',
+      name: 'World Cup Knockout Live',
+      icon: '🏆',
+      genre: '16-Nation World Cup • Champions League Knockout & Penalty Cup',
+      path: 'World-Cup-Knockout-Live/index.html',
+      globalName: 'worldCupGame',
+      modes: ['worldcup', 'ucl', 'penaltycup'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.stadiumId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoMode();
+        else if (g.isPaused || g.isStopped) g.resumeGame?.();
+      },
+      cycleTheme: (w, g) => g.cycleStadium?.(false),
+      cycleMode: (w, g, next) => g.startNewTournament?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Turbo-Traffic-Rivals',
+      name: 'Turbo Traffic Rivals',
+      icon: '🏍️',
+      genre: '400+ km/h Supercar & Superbike Highway Rush • Two-Way & Police Chase',
+      path: 'Turbo-Traffic-Rivals/index.html',
+      globalName: 'turboTrafficGame',
+      modes: ['endless', 'twoway', 'police'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.worldId,
+      isAutoOn: (g) => Boolean(g.autoPlay) && g.state === 'playing',
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay || g.state !== 'playing' || g.isStopped) {
+          g.toggleAutoPlay(true);
+        } else if (g.isPaused) {
+          g.resumeGame?.();
+        }
+      },
+      cycleTheme: (w, g) => g.cycleWorld?.(),
+      cycleMode: (w, g, next) => {
+        if (typeof g.setHighwayModeLive === 'function') g.setHighwayModeLive(next, false);
+        else { g.mode = next; g.startRace?.(); }
+      },
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Messi-vs-Ronaldo-Clash',
+      name: 'Messi vs Ronaldo Clash',
+      icon: '⚽',
+      genre: '1v1 GOAT Football Arena • Penalty Shootout & AI Live Chaos Battles',
+      path: 'Messi-vs-Ronaldo-Clash/index.html',
+      globalName: 'messiRonaldoGame',
+      modes: ['auto', 'shootout'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.stadiumId,
+      isAutoOn: (g) => Boolean(g.cpuVsCpu) && g.state === 'playing',
+      ensureAuto: (w, g) => {
+        if (!g.cpuVsCpu || g.state === 'start' || g.isStopped) {
+          g.setMode('auto');
+        } else if (g.isPaused) {
+          g.resumeGame?.();
+        }
+      },
+      cycleTheme: (w, g) => g.cycleStadium?.(),
+      cycleMode: (w, g, next) => {
+        g.mode = next;
+        g.cpuVsCpu = true;
+        g.updateModePillsUI?.();
+        g.updateCpuBattleUI?.();
+        g.startGame?.();
+      },
+      applyLayout: () => {},
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Neon-Ball-Blitz',
+      name: 'Neon Ball Blitz',
+      icon: '💥',
+      genre: 'Hyper Multiball Brick-Breaker • Roguelike Perks & Boss Waves',
+      path: 'Neon-Ball-Blitz/index.html',
+      globalName: 'neonBallBlitz',
+      modes: ['endless', 'bossrush', 'swarm'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay(true);
+        else if (g.isStopped) g.startNewRun(g.mode);
+        else if (g.isPaused) g.resumeGame?.();
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.startNewRun?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Mega-Merge-Drop',
+      name: 'Mega Merge Drop',
+      icon: '🍉',
+      genre: 'Suika-Style Physics Drop & Chain-Merge Arcade • 4 Themes × 11 Tiers',
+      path: 'Mega-Merge-Drop/index.html',
+      globalName: 'megaMergeGame',
+      modes: ['classic', 'blitz', 'chaos'],
+      getMode: (g) => g.mode,
+      getTheme: (g) => g.themeId,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) g.toggleAutoPlay(true);
+        else if (g.isStopped) g.startNewRun(g.mode);
+        else if (g.isPaused) g.resumeGame?.();
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.startNewRun?.(next),
+      applyLayout: (w, g, layout) => g.applyLayout?.(layout, false),
+      setMuted: (w, g, muted) => { if (Boolean(g.muted) !== muted) g.toggleMute?.(); }
+    },
+    {
+      id: 'Color-Match-Picture-Stack',
+      name: 'Color Match & Picture Stack',
+      icon: '🎨',
+      genre: 'Color Bead Sorting & Football Superstar Picture Stack Puzzle',
+      path: 'Color-Match-Picture-Stack/index.html',
+      globalName: 'game',
+      modes: ['color', 'picture'],
+      getMode: (g) => g.gameMode,
+      getTheme: (g) => g.currentTheme,
+      isAutoOn: (g) => Boolean(g.autoPlay),
+      ensureAuto: (w, g) => {
+        if (!g.autoPlay) {
+          g.toggleAutoPlay(true);
+        } else {
+          if (g.isStopped) g.restartCurrentLevel?.();
+          if (g.isPaused) g.resumeGame?.();
+          if (!g.autoPlayInterval) g.startAutoPlayTicker?.();
+        }
+      },
+      cycleTheme: (w, g) => g.cycleTheme?.(),
+      cycleMode: (w, g, next) => g.switchMode?.(next),
+      applyLayout: (w, g, layout) => {
+        const map = { studio: 'horizontal', wide16x9: 'full16x9', solo: 'solo', shorts: 'vertical' };
+        if (map[layout]) g.setViewMode?.(map[layout], true);
+      },
+      setMuted: (w, g, muted) => { if (Boolean(g.soundMuted) !== muted) g.toggleMute?.(); }
+    }
+  ];
+
+  // =========================================================================
+  // CONFIG & PERSISTENCE
+  // =========================================================================
+  const STORAGE_KEY = 'devdas_overnight_stream_hub_v1';
+  const params = new URLSearchParams(window.location.search);
+
+  const state = {
+    minutes: 10,
+    shuffle: false,
+    rotationPaused: false,
+    layout: 'solo',
+    muted: false,
+    hudHidden: false,
+    enabledIds: GAMES.map((g) => g.id),
+    currentIndex: 0,
+    playedCount: 0,
+    startedAt: Date.now(),
+    slotStartAt: Date.now(),
+    nextSwitchAt: Date.now() + 10 * 60 * 1000,
+    remainingWhenPausedMs: 10 * 60 * 1000,
+    lastObservedMode: null,
+    lastModeChangeAt: Date.now(),
+    lastObservedTheme: null,
+    lastThemeChangeAt: Date.now(),
+    loadFailedCount: 0,
+    isTransitioning: false
+  };
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (typeof d.minutes === 'number' && d.minutes >= 1 && d.minutes <= 120) state.minutes = d.minutes;
+        if (typeof d.shuffle === 'boolean') state.shuffle = d.shuffle;
+        if (typeof d.layout === 'string') state.layout = d.layout;
+        if (typeof d.muted === 'boolean') state.muted = d.muted;
+        if (Array.isArray(d.enabledIds) && d.enabledIds.length > 0) {
+          const valid = d.enabledIds.filter((id) => GAMES.some((g) => g.id === id));
+          if (valid.length > 0) state.enabledIds = valid;
+        }
+      }
+    } catch (e) {}
+
+    // URL parameters always take priority on launch
+    const urlMin = Number(params.get('minutes'));
+    if (!Number.isNaN(urlMin) && urlMin >= 1 && urlMin <= 120) state.minutes = urlMin;
+    if (params.get('shuffle') === '1') state.shuffle = true;
+    if (params.get('layout')) state.layout = params.get('layout');
+    if (params.get('hud') === '0') state.hudHidden = true;
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        minutes: state.minutes,
+        shuffle: state.shuffle,
+        layout: state.layout,
+        muted: state.muted,
+        enabledIds: state.enabledIds
+      }));
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // TELEMETRY -> TERMINAL SERVER LOG
+  // =========================================================================
+  function sendTerminalLog(type, message) {
+    try {
+      const payload = JSON.stringify({ type, message });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/event', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/event', { method: 'POST', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // OVERNIGHT BACKGROUND KEEP-ALIVE (Web Lock + Wake Lock + Audio + Worker)
+  // =========================================================================
+  let keepAliveAudioCtx = null;
+  let wakeLockSentinel = null;
+
+  function ensureHubKeepAlive() {
+    try {
+      if (navigator.locks && navigator.locks.request) {
+        navigator.locks.request('devdas_stream_hub_lock', () => new Promise(() => {})).catch(() => {});
+      }
+    } catch (e) {}
+
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request && !wakeLockSentinel) {
+        navigator.wakeLock.request('screen').then((s) => {
+          wakeLockSentinel = s;
+          s.addEventListener('release', () => { wakeLockSentinel = null; });
+        }).catch(() => {});
+      }
+    } catch (e) {}
+
+    try {
+      if (!keepAliveAudioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 18;
+          gain.gain.value = 0.00002;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          keepAliveAudioCtx = ctx;
+        }
+      } else if (keepAliveAudioCtx.state === 'suspended') {
+        keepAliveAudioCtx.resume().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  // Web Worker 500ms ticker (immune to background tab timer throttling!)
+  function startBackgroundTicker(onTick) {
+    try {
+      const code = `setInterval(function(){ postMessage(1); }, 500);`;
+      const blob = new Blob([code], { type: 'application/javascript' });
+      const worker = new Worker(URL.createObjectURL(blob));
+      worker.onmessage = onTick;
+      return worker;
+    } catch (e) {
+      setInterval(onTick, 500);
+      return null;
+    }
+  }
+
+  // =========================================================================
+  // DOM ELEMENTS
+  // =========================================================================
+  const el = {
+    stageWrap: document.getElementById('stageWrap'),
+    slotProgressFill: document.getElementById('slotProgressFill'),
+    topHotspot: document.getElementById('topHotspot'),
+    controlBar: document.getElementById('controlBar'),
+    barLiveDot: document.getElementById('barLiveDot'),
+    pillLiveDot: document.getElementById('pillLiveDot'),
+    livePill: document.getElementById('livePill'),
+    pillGameName: document.getElementById('pillGameName'),
+    pillCountdown: document.getElementById('pillCountdown'),
+    pillNextName: document.getElementById('pillNextName'),
+    prevBtn: document.getElementById('prevBtn'),
+    nextBtn: document.getElementById('nextBtn'),
+    pauseRotBtn: document.getElementById('pauseRotBtn'),
+    shuffleBtn: document.getElementById('shuffleBtn'),
+    durationSelect: document.getElementById('durationSelect'),
+    layoutSelect: document.getElementById('layoutSelect'),
+    switchModeBtn: document.getElementById('switchModeBtn'),
+    switchThemeBtn: document.getElementById('switchThemeBtn'),
+    playlistBtn: document.getElementById('playlistBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+    hideHudBtn: document.getElementById('hideHudBtn'),
+    fullscreenBtn: document.getElementById('fullscreenBtn'),
+    uptimeMeta: document.getElementById('uptimeMeta'),
+    playlistDrawer: document.getElementById('playlistDrawer'),
+    playlistItems: document.getElementById('playlistItems'),
+    closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+    transitionOverlay: document.getElementById('transitionOverlay'),
+    transBadge: document.getElementById('transBadge'),
+    transIcon: document.getElementById('transIcon'),
+    transTitle: document.getElementById('transTitle'),
+    transSub: document.getElementById('transSub'),
+    transBarFill: document.getElementById('transBarFill')
+  };
+
+  // =========================================================================
+  // PLAYLIST ORDER & INDEXING
+  // =========================================================================
+  let activeIframe = null;
+  let currentGame = null;
+  let nextGamePreview = null;
+  let barHideTimeout = null;
+  let barPinnedOpen = false;
+  let watchdogCounter = 0;
+
+  function getEnabledGames() {
+    const list = GAMES.filter((g) => state.enabledIds.includes(g.id));
+    return list.length > 0 ? list : GAMES;
+  }
+
+  function pickNextGameIndex(direction = 1) {
+    const enabled = getEnabledGames();
+    if (enabled.length <= 1) return GAMES.indexOf(enabled[0]);
+
+    const curPos = enabled.findIndex((g) => currentGame && g.id === currentGame.id);
+
+    if (state.shuffle && direction > 0) {
+      const candidates = enabled.filter((g) => !currentGame || g.id !== currentGame.id);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      return GAMES.indexOf(chosen);
+    }
+
+    const basePos = curPos >= 0 ? curPos : 0;
+    const nextPos = (basePos + direction + enabled.length) % enabled.length;
+    return GAMES.indexOf(enabled[nextPos]);
+  }
+
+  function computeNextPreview() {
+    const enabled = getEnabledGames();
+    if (enabled.length <= 1) {
+      nextGamePreview = enabled[0];
+      return;
+    }
+    if (state.shuffle) {
+      const candidates = enabled.filter((g) => !currentGame || g.id !== currentGame.id);
+      nextGamePreview = candidates[Math.floor(Math.random() * candidates.length)];
+    } else {
+      const curPos = enabled.findIndex((g) => currentGame && g.id === currentGame.id);
+      const nextPos = ((curPos >= 0 ? curPos : 0) + 1) % enabled.length;
+      nextGamePreview = enabled[nextPos];
+    }
+  }
+
+  // =========================================================================
+  // SAME-ORIGIN IFRAME CONTROLLER HELPERS
+  // =========================================================================
+  function getActiveGameHandle() {
+    if (!activeIframe || !currentGame) return null;
+    try {
+      const w = activeIframe.contentWindow;
+      if (!w) return null;
+      const g = w[currentGame.globalName];
+      if (!g) return null;
+      return { w, g };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function unlockIframeAudio(w) {
+    try {
+      w.Function(`
+        try { if (typeof soundFX !== 'undefined' && soundFX && soundFX.unlock) soundFX.unlock(); } catch(e){}
+        try { if (typeof sound !== 'undefined' && sound && sound.unlock) sound.unlock(); } catch(e){}
+        try { if (typeof sfx !== 'undefined' && sfx && sfx.unlock) sfx.unlock(); } catch(e){}
+        try { if (typeof sounds !== 'undefined' && sounds) { if (sounds.init) sounds.init(); if (sounds.ctx && sounds.ctx.resume) sounds.ctx.resume(); } } catch(e){}
+      `)();
+    } catch (e) {}
+  }
+
+  function activateGameAutoMode(isInitial = false) {
+    const handle = getActiveGameHandle();
+    if (!handle) return false;
+    const { w, g } = handle;
+
+    try {
+      if (!state.muted) unlockIframeAudio(w);
+      currentGame.setMuted(w, g, state.muted);
+      if (state.layout !== 'default') {
+        currentGame.applyLayout(w, g, state.layout);
+        try { w.dispatchEvent(new w.Event('resize')); } catch (e) {}
+      }
+
+      const wasAuto = currentGame.isAutoOn(g);
+      currentGame.ensureAuto(w, g);
+
+      const mode = currentGame.getMode(g);
+      const theme = currentGame.getTheme(g);
+      if (isInitial) {
+        state.lastObservedMode = mode;
+        state.lastModeChangeAt = Date.now();
+        state.lastObservedTheme = theme;
+        state.lastThemeChangeAt = Date.now();
+        sendTerminalLog('AUTO', `${currentGame.name} -> Full Auto Mode ON (mode: ${mode || 'default'}, theme: ${theme || 'default'})`);
+      } else if (!wasAuto) {
+        sendTerminalLog('AUTO', `Watchdog re-enabled Full Auto Mode for ${currentGame.name}`);
+      }
+      return true;
+    } catch (e) {
+      sendTerminalLog('WARN', `Auto activation issue in ${currentGame.name}: ${e.message}`);
+      return false;
+    }
+  }
+
+  function triggerModeSwitch(reason = 'manual') {
+    const handle = getActiveGameHandle();
+    if (!handle) return;
+    const { w, g } = handle;
+    try {
+      const modes = currentGame.modes || [];
+      if (modes.length < 2) return;
+      const cur = currentGame.getMode(g);
+      const idx = modes.indexOf(cur);
+      const next = modes[(idx + 1) % modes.length];
+      currentGame.cycleMode(w, g, next);
+      // Re-verify auto mode stays ON after mode switch
+      setTimeout(() => activateGameAutoMode(false), 180);
+      state.lastObservedMode = next;
+      state.lastModeChangeAt = Date.now();
+      sendTerminalLog('MODE', `${currentGame.name} mode -> ${next} (${reason})`);
+    } catch (e) {}
+  }
+
+  function triggerThemeSwitch(reason = 'manual') {
+    const handle = getActiveGameHandle();
+    if (!handle) return;
+    const { w, g } = handle;
+    try {
+      currentGame.cycleTheme(w, g);
+      const newTheme = currentGame.getTheme(g);
+      state.lastObservedTheme = newTheme;
+      state.lastThemeChangeAt = Date.now();
+      sendTerminalLog('THEME', `${currentGame.name} theme -> ${newTheme || 'next'} (${reason})`);
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // CLEAN IFRAME TEARDOWN + MOUNT (ZERO MEMORY LEAK OVER 12+ HOURS)
+  // =========================================================================
+  function destroyCurrentIframe() {
+    if (!activeIframe) return;
+    try {
+      const w = activeIframe.contentWindow;
+      if (w) {
+        // Stop game loops cleanly if present before destroying iframe
+        const g = currentGame ? w[currentGame.globalName] : null;
+        if (g && g.bgLoop && typeof g.bgLoop.stop === 'function') g.bgLoop.stop();
+        if (g && g.stopAutoPlayTicker) g.stopAutoPlayTicker();
+      }
+    } catch (e) {}
+    try {
+      activeIframe.src = 'about:blank';
+      activeIframe.remove();
+    } catch (e) {}
+    activeIframe = null;
+  }
+
+  function resetSlotTimer() {
+    const durationMs = state.minutes * 60 * 1000;
+    state.slotStartAt = Date.now();
+    state.nextSwitchAt = state.slotStartAt + durationMs;
+    state.remainingWhenPausedMs = durationMs;
+  }
+
+  function loadGameAtIndex(index, showTransition = true) {
+    if (state.isTransitioning) return;
+    const target = GAMES[index] || GAMES[0];
+    state.isTransitioning = true;
+    state.currentIndex = GAMES.indexOf(target);
+    currentGame = target;
+    state.playedCount++;
+    computeNextPreview();
+    resetSlotTimer();
+    updateUI();
+    renderPlaylist();
+
+    const mountNow = () => {
+      destroyCurrentIframe();
+
+      const iframe = document.createElement('iframe');
+      iframe.allow = 'autoplay; fullscreen';
+      iframe.setAttribute('allowfullscreen', 'true');
+      iframe.src = `${target.path}?stream=1&t=${Date.now()}`;
+
+      let activated = false;
+      const pollActivation = (attempt = 0) => {
+        if (activeIframe !== iframe) return;
+        if (activateGameAutoMode(true)) {
+          activated = true;
+          state.loadFailedCount = 0;
+          // Double-check 1.2s later (e.g. Color Match DOMContentLoaded mode switch)
+          setTimeout(() => {
+            if (activeIframe === iframe) activateGameAutoMode(false);
+          }, 1200);
+          return;
+        }
+        if (attempt < 40) {
+          setTimeout(() => pollActivation(attempt + 1), 150);
+        } else if (!activated) {
+          sendTerminalLog('WARN', `${target.name} took too long to initialize; retrying next game.`);
+          state.loadFailedCount++;
+          if (state.loadFailedCount < GAMES.length) {
+            state.isTransitioning = false;
+            switchToNextGame(true);
+          }
+        }
+      };
+
+      iframe.addEventListener('load', () => {
+        pollActivation(0);
+        // Allow Alt+H / Alt+N / Alt+P / Alt+U shortcuts even while iframe has focus
+        try {
+          iframe.contentWindow.addEventListener('keydown', (ev) => {
+            if (!ev.altKey) return;
+            const k = ev.key.toLowerCase();
+            if (k === 'h') { ev.preventDefault(); state.hudHidden = !state.hudHidden; updateUI(); }
+            else if (k === 'n') { ev.preventDefault(); switchToNextGame(true); }
+            else if (k === 'p') { ev.preventDefault(); togglePauseRotation(); }
+            else if (k === 'u') {
+              ev.preventDefault();
+              const open = el.controlBar.classList.contains('open');
+              if (open) { barPinnedOpen = false; el.controlBar.classList.remove('open'); }
+              else { state.hudHidden = false; updateUI(); showControlBar(true); }
+            }
+          });
+        } catch (e) {}
+      });
+
+      el.stageWrap.appendChild(iframe);
+      activeIframe = iframe;
+
+      sendTerminalLog('SWITCH', `Now Playing [${state.playedCount}]: ${target.name} (${state.minutes} min slot) | Up Next: ${nextGamePreview ? nextGamePreview.name : 'Loop'}`);
+      document.title = `${target.icon} ${target.name} — 24/7 Auto Stream`;
+
+      setTimeout(() => {
+        el.transitionOverlay.classList.remove('show');
+        el.transBarFill.style.transition = 'none';
+        el.transBarFill.style.width = '0%';
+        state.isTransitioning = false;
+      }, showTransition ? 1200 : 100);
+    };
+
+    if (showTransition) {
+      el.transBadge.textContent = state.playedCount === 1
+        ? '🔴 STARTING 24/7 OVERNIGHT AUTO STREAM'
+        : `🔴 AUTO SWITCHING GAME • SLOT #${state.playedCount}`;
+      el.transIcon.textContent = target.icon;
+      el.transTitle.textContent = target.name;
+      el.transSub.textContent = `${target.genre} • Full Auto Mode ON (${state.minutes} min)`;
+      el.transBarFill.style.transition = 'none';
+      el.transBarFill.style.width = '0%';
+      el.transitionOverlay.classList.add('show');
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.transBarFill.style.transition = 'width 1.5s linear';
+          el.transBarFill.style.width = '100%';
+        });
+      });
+
+      setTimeout(mountNow, 550);
+    } else {
+      mountNow();
+    }
+  }
+
+  function switchToNextGame(usePreview = true) {
+    if (usePreview && nextGamePreview) {
+      const idx = GAMES.indexOf(nextGamePreview);
+      if (idx >= 0) {
+        loadGameAtIndex(idx, true);
+        return;
+      }
+    }
+    loadGameAtIndex(pickNextGameIndex(1), true);
+  }
+
+  function switchToPrevGame() {
+    loadGameAtIndex(pickNextGameIndex(-1), true);
+  }
+
+  // =========================================================================
+  // MAIN BACKGROUND TICKER & OVERNIGHT SELF-HEALING WATCHDOG
+  // =========================================================================
+  function formatMMSS(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function formatHHMMSS(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function onTick() {
+    const now = Date.now();
+    el.uptimeMeta.textContent = `Uptime ${formatHHMMSS(now - state.startedAt)}`;
+
+    // 1. Check 10-minute game rotation timer
+    const durationMs = state.minutes * 60 * 1000;
+    let remainingMs = state.rotationPaused
+      ? state.remainingWhenPausedMs
+      : (state.nextSwitchAt - now);
+
+    if (!state.rotationPaused && !state.isTransitioning && remainingMs <= 0) {
+      switchToNextGame(true);
+      return;
+    }
+
+    el.pillCountdown.textContent = formatMMSS(remainingMs);
+    const pct = Math.min(100, Math.max(0, ((durationMs - remainingMs) / durationMs) * 100));
+    el.slotProgressFill.style.width = `${pct.toFixed(2)}%`;
+
+    // 2. Every ~5 seconds (10 ticks), run Overnight Self-Healing Watchdog & Mode/Theme Supervisor
+    watchdogCounter++;
+    if (watchdogCounter >= 10 && !state.isTransitioning && currentGame) {
+      watchdogCounter = 0;
+      const handle = getActiveGameHandle();
+      if (handle) {
+        const { w, g } = handle;
+        // Re-verify Full Entire Screen layout stays locked
+        if (state.layout !== 'default') {
+          const curLayout = w.document?.body?.dataset?.layout || (w.document?.body?.classList?.contains('view-solo') ? 'solo' : null);
+          if (curLayout && curLayout !== state.layout) {
+            currentGame.applyLayout(w, g, state.layout);
+            try { w.dispatchEvent(new w.Event('resize')); } catch (e) {}
+          }
+        }
+        // Re-verify Auto Mode is still ON and unpaused
+        if (!currentGame.isAutoOn(g) || g.isPaused || g.isStopped) {
+          activateGameAutoMode(false);
+        }
+
+        // Observe theme & mode changes from the game's own Full Auto Director
+        const obsTheme = currentGame.getTheme(g);
+        if (obsTheme && obsTheme !== state.lastObservedTheme) {
+          state.lastObservedTheme = obsTheme;
+          state.lastThemeChangeAt = now;
+          sendTerminalLog('THEME', `${currentGame.name} auto-theme -> ${obsTheme}`);
+        } else if (now - state.lastThemeChangeAt > 55000) {
+          // Safety net: guarantee themes keep changing at least every ~55s
+          triggerThemeSwitch('hub-supervisor');
+        }
+
+        const obsMode = currentGame.getMode(g);
+        if (obsMode && obsMode !== state.lastObservedMode) {
+          state.lastObservedMode = obsMode;
+          state.lastModeChangeAt = now;
+          sendTerminalLog('MODE', `${currentGame.name} auto-mode -> ${obsMode}`);
+        } else if (now - state.lastModeChangeAt > 150000) {
+          // Safety net: guarantee game modes rotate at least every 2.5 min inside each 10-min slot
+          triggerModeSwitch('hub-supervisor');
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // UI UPDATES & CONTROLS
+  // =========================================================================
+  function updateUI() {
+    el.pillGameName.textContent = currentGame ? `${currentGame.icon} ${currentGame.name}` : 'Loading...';
+    el.pillNextName.textContent = nextGamePreview ? `Next: ${nextGamePreview.name}` : '';
+    const minStr = String(state.minutes);
+    if (!Array.from(el.durationSelect.options).some((o) => o.value === minStr)) {
+      const opt = document.createElement('option');
+      opt.value = minStr;
+      opt.textContent = `Every ${state.minutes} min`;
+      el.durationSelect.appendChild(opt);
+    }
+    el.durationSelect.value = minStr;
+    el.layoutSelect.value = state.layout;
+
+    el.pauseRotBtn.textContent = state.rotationPaused ? '▶ Auto Rotate: PAUSED' : '⏸ Auto Rotate: ON';
+    el.pauseRotBtn.classList.toggle('active', !state.rotationPaused);
+    el.pauseRotBtn.classList.toggle('danger', state.rotationPaused);
+    el.barLiveDot.classList.toggle('paused', state.rotationPaused);
+    el.pillLiveDot.classList.toggle('paused', state.rotationPaused);
+
+    el.shuffleBtn.textContent = state.shuffle ? '🔀 Shuffle: ON' : '🔀 Shuffle: OFF';
+    el.shuffleBtn.classList.toggle('active', state.shuffle);
+
+    el.muteBtn.textContent = state.muted ? '🔇 Muted' : '🔊 Audio';
+    el.muteBtn.classList.toggle('danger', state.muted);
+
+    el.playlistBtn.textContent = `📋 Games (${state.enabledIds.length}/${GAMES.length})`;
+    document.body.classList.toggle('hud-hidden', state.hudHidden);
+  }
+
+  function renderPlaylist() {
+    el.playlistItems.innerHTML = '';
+    GAMES.forEach((game, idx) => {
+      const enabled = state.enabledIds.includes(game.id);
+      const isCurrent = currentGame && currentGame.id === game.id;
+
+      const row = document.createElement('div');
+      row.className = `playlist-item${isCurrent ? ' current' : ''}${enabled ? '' : ' disabled'}`;
+
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'playlist-check';
+      check.checked = enabled;
+      check.title = 'Include in overnight auto-rotation';
+      check.addEventListener('change', () => {
+        if (check.checked) {
+          if (!state.enabledIds.includes(game.id)) state.enabledIds.push(game.id);
+        } else if (state.enabledIds.length > 1) {
+          state.enabledIds = state.enabledIds.filter((id) => id !== game.id);
+        } else {
+          check.checked = true; // Keep at least 1 game enabled
+          return;
+        }
+        saveSettings();
+        computeNextPreview();
+        updateUI();
+        renderPlaylist();
+      });
+
+      const icon = document.createElement('div');
+      icon.className = 'playlist-icon';
+      icon.textContent = game.icon;
+
+      const info = document.createElement('div');
+      info.className = 'playlist-info';
+      info.innerHTML = `<div class="playlist-title">${game.name}</div><div class="playlist-sub">${game.genre}</div>`;
+      info.addEventListener('click', () => {
+        el.playlistDrawer.classList.remove('open');
+        loadGameAtIndex(idx, true);
+      });
+
+      const playBtn = document.createElement('button');
+      playBtn.className = 'playlist-play';
+      playBtn.textContent = isCurrent ? 'LIVE' : 'Play';
+      playBtn.addEventListener('click', () => {
+        el.playlistDrawer.classList.remove('open');
+        loadGameAtIndex(idx, true);
+      });
+
+      row.append(check, icon, info, playBtn);
+      el.playlistItems.appendChild(row);
+    });
+  }
+
+  function showControlBar(pin = false) {
+    if (pin) barPinnedOpen = true;
+    clearTimeout(barHideTimeout);
+    el.controlBar.classList.add('open');
+  }
+
+  function scheduleHideControlBar() {
+    if (barPinnedOpen || el.playlistDrawer.classList.contains('open')) return;
+    clearTimeout(barHideTimeout);
+    barHideTimeout = setTimeout(() => {
+      if (!barPinnedOpen && !el.playlistDrawer.classList.contains('open')) {
+        el.controlBar.classList.remove('open');
+      }
+    }, 1800);
+  }
+
+  function togglePauseRotation() {
+    state.rotationPaused = !state.rotationPaused;
+    if (state.rotationPaused) {
+      state.remainingWhenPausedMs = Math.max(1000, state.nextSwitchAt - Date.now());
+      sendTerminalLog('INFO', 'Auto game rotation PAUSED by user');
+    } else {
+      state.nextSwitchAt = Date.now() + state.remainingWhenPausedMs;
+      sendTerminalLog('INFO', 'Auto game rotation RESUMED');
+    }
+    updateUI();
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  // =========================================================================
+  // EVENT BINDINGS
+  // =========================================================================
+  el.topHotspot.addEventListener('mouseenter', () => showControlBar(false));
+  el.controlBar.addEventListener('mouseenter', () => clearTimeout(barHideTimeout));
+  el.controlBar.addEventListener('mouseleave', () => scheduleHideControlBar());
+
+  el.livePill.addEventListener('click', () => {
+    ensureHubKeepAlive();
+    const isOpen = el.controlBar.classList.contains('open');
+    if (isOpen) {
+      barPinnedOpen = false;
+      el.controlBar.classList.remove('open');
+      el.playlistDrawer.classList.remove('open');
+    } else {
+      showControlBar(true);
+    }
+  });
+
+  el.prevBtn.addEventListener('click', () => { ensureHubKeepAlive(); switchToPrevGame(); });
+  el.nextBtn.addEventListener('click', () => { ensureHubKeepAlive(); switchToNextGame(true); });
+  el.pauseRotBtn.addEventListener('click', () => { ensureHubKeepAlive(); togglePauseRotation(); });
+
+  el.shuffleBtn.addEventListener('click', () => {
+    state.shuffle = !state.shuffle;
+    saveSettings();
+    computeNextPreview();
+    updateUI();
+    sendTerminalLog('INFO', `Shuffle mode -> ${state.shuffle ? 'ON' : 'OFF'}`);
+  });
+
+  el.durationSelect.addEventListener('change', () => {
+    state.minutes = Number(el.durationSelect.value) || 10;
+    saveSettings();
+    resetSlotTimer();
+    updateUI();
+    sendTerminalLog('INFO', `Auto-switch interval updated to ${state.minutes} minute(s)`);
+  });
+
+  el.layoutSelect.addEventListener('change', () => {
+    state.layout = el.layoutSelect.value;
+    saveSettings();
+    if (state.layout !== 'default') {
+      const handle = getActiveGameHandle();
+      if (handle) currentGame.applyLayout(handle.w, handle.g, state.layout);
+    }
+    sendTerminalLog('INFO', `Synced layout -> ${state.layout}`);
+  });
+
+  el.switchModeBtn.addEventListener('click', () => { ensureHubKeepAlive(); triggerModeSwitch('manual'); });
+  el.switchThemeBtn.addEventListener('click', () => { ensureHubKeepAlive(); triggerThemeSwitch('manual'); });
+
+  el.playlistBtn.addEventListener('click', () => {
+    el.playlistDrawer.classList.toggle('open');
+    if (el.playlistDrawer.classList.contains('open')) renderPlaylist();
+  });
+
+  el.closeDrawerBtn.addEventListener('click', () => {
+    el.playlistDrawer.classList.remove('open');
+  });
+
+  el.muteBtn.addEventListener('click', () => {
+    state.muted = !state.muted;
+    saveSettings();
+    const handle = getActiveGameHandle();
+    if (handle) currentGame.setMuted(handle.w, handle.g, state.muted);
+    updateUI();
+  });
+
+  el.hideHudBtn.addEventListener('click', () => {
+    state.hudHidden = !state.hudHidden;
+    barPinnedOpen = false;
+    el.controlBar.classList.remove('open');
+    el.playlistDrawer.classList.remove('open');
+    updateUI();
+  });
+
+  el.fullscreenBtn.addEventListener('click', () => toggleFullscreen());
+
+  // Global hotkeys (work whenever hub window has focus)
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'h') {
+      state.hudHidden = !state.hudHidden;
+      updateUI();
+    } else if (k === 'u') {
+      const open = el.controlBar.classList.contains('open');
+      if (open) { barPinnedOpen = false; el.controlBar.classList.remove('open'); }
+      else { state.hudHidden = false; updateUI(); showControlBar(true); }
+    } else if (k === 'n') {
+      switchToNextGame(true);
+    } else if (k === 'p') {
+      togglePauseRotation();
+    } else if (k === 'f') {
+      toggleFullscreen();
+    }
+  });
+
+  // Unlock keep-alive on first interaction as well
+  window.addEventListener('pointerdown', ensureHubKeepAlive, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') ensureHubKeepAlive();
+  });
+
+  // =========================================================================
+  // BOOTSTRAP IMMEDIATELY INTO FULL AUTO MODE!
+  // =========================================================================
+  loadSettings();
+  ensureHubKeepAlive();
+  updateUI();
+  renderPlaylist();
+  startBackgroundTicker(onTick);
+
+  // Pick initial game (respecting enabled list + shuffle)
+  const enabled = getEnabledGames();
+  const startGame = state.shuffle
+    ? enabled[Math.floor(Math.random() * enabled.length)]
+    : enabled[0];
+
+  sendTerminalLog('INFO', `Overnight Auto-Stream Hub connected (${enabled.length} games enabled, ${state.minutes} min/game, shuffle: ${state.shuffle ? 'ON' : 'OFF'})`);
+  loadGameAtIndex(GAMES.indexOf(startGame), true);
+})();
+</script>
+</body>
+</html>

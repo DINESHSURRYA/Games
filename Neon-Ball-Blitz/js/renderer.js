@@ -18,7 +18,10 @@ class BlitzRenderer {
     }
 
     resize() {
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = this.canvas.getBoundingClientRect();
+        const cssScale = rect.width > 0 ? rect.width / ARENA_W : 1;
+        this.dpr = Math.min(3, Math.max(baseDpr, cssScale * baseDpr));
         this.canvas.width = Math.round(ARENA_W * this.dpr);
         this.canvas.height = Math.round(ARENA_H * this.dpr);
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

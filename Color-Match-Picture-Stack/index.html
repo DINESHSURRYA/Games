@@ -55,13 +55,27 @@
                 </button>
             </div>
 
-            <!-- View Mode Switcher (Horizontal 16:9 Full Screen vs Vertical 9:16 Video Frame) -->
+            <!-- View Mode Switcher (Horizontal 16:9 vs Full 16:9 Edge-to-Edge vs Vertical 9:16 Video Frame) -->
             <div class="view-switcher-container" role="group" aria-label="Video View Mode">
-                <button class="view-tab-btn active" id="horizontalViewTab" data-view="horizontal" title="Horizontal 16:9 — Full Screen Long Video [V]">
+                <button class="view-tab-btn active" id="horizontalViewTab" data-view="horizontal" title="Horizontal 16:9 — Studio View [V]">
                     <svg viewBox="0 0 24 24">
                         <rect x="2" y="5" width="20" height="14" rx="2"></rect>
                     </svg>
                     <span>16:9</span>
+                </button>
+                <button class="view-tab-btn" id="fullWideViewTab" data-view="full16x9" title="16:9 Full Screen — Fits Entire Screen Edge-to-Edge [G]">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                    </svg>
+                    <span>16:9 Full</span>
+                </button>
+                <button class="view-tab-btn" id="soloViewTab" data-view="solo" title="Entire Screen (100vw × 100vh) — Puzzle Board Covers Entire Screen [B]">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="2" y="3" width="20" height="18" rx="2"></rect>
+                        <circle cx="9" cy="12" r="2"></circle>
+                        <circle cx="15" cy="12" r="2"></circle>
+                    </svg>
+                    <span>Full Game</span>
                 </button>
                 <button class="view-tab-btn" id="verticalViewTab" data-view="vertical" title="Vertical 9:16 — Shorts & Reels Video Frame [V]">
                     <svg viewBox="0 0 24 24">
@@ -86,6 +100,22 @@
 
             <!-- Action Controls -->
             <div class="header-actions">
+                <!-- Auto-Play AI Toggle (Solves Both Color Sort & Picture Stack Automatically!) -->
+                <button class="auto-play-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Themes, Shapes, Modes, Stars & Extra Pegs!) [O]">
+                    <span>🤖</span>
+                    <span id="autoPlayBtnLabel">Auto Play</span>
+                </button>
+
+                <!-- Session Pause / Resume & Stop Controls -->
+                <button class="session-ctl-btn pause-ctl-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span id="pauseBtnIcon">⏸️</span>
+                    <span id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="session-ctl-btn stop-ctl-btn" id="stopBtn" title="Stop Game & Auto Mode [Backspace]">
+                    <span>⏹️</span>
+                    <span>Stop</span>
+                </button>
+
                 <!-- Bead Shape Toggle (Round ⚪ vs Square ⬛) -->
                 <button class="shape-toggle-btn" id="shapeToggleBtn" title="Toggle Bead Shape: Round vs Square [S]">
                     <svg viewBox="0 0 24 24" fill="currentColor">
@@ -265,10 +295,24 @@
             </div>
         </main>
 
-        <!-- Floating Exit Button for Vertical Clean Focus Mode (Outside 9:16 Frame) -->
-        <button class="exit-clean-focus-btn" id="exitCleanFocusBtn" title="Exit Clean Focus [C / Esc]">
+        <!-- Floating Exit & Auto-Play Buttons for Clean Focus / 16:9 Full / Game Only Modes -->
+        <button class="exit-clean-focus-btn" id="exitCleanFocusBtn" title="Show Controls [G / V / Esc]">
             Show Controls
         </button>
+        <button class="floating-auto-btn" id="floatingAutoBtn" title="Toggle Auto-Play AI [O]">
+            🤖 Auto: OFF
+        </button>
+        <div class="floating-solo-dock" id="floatingSoloDock">
+            <button class="fs-dock-btn" id="soloColorModeBtn" title="Color Sort Mode [P]">🎨 Color Sort</button>
+            <button class="fs-dock-btn" id="soloPicModeBtn" title="Picture Stack Mode [P]">🖼️ Picture Stack</button>
+            <span class="fs-dock-sep"></span>
+            <button class="fs-dock-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️ Pause</button>
+            <button class="fs-dock-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️ Stop</button>
+            <button class="fs-dock-btn" id="soloUndoBtn" title="Undo [U]">↩️ Undo</button>
+            <button class="fs-dock-btn" id="soloRestartBtn" title="Restart [R]">🔄 Restart</button>
+            <button class="fs-dock-btn" id="soloHintBtn" title="Hint [H]">💡 Hint</button>
+            <button class="fs-dock-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+        </div>
 
         <!-- Bottom Game Actions Toolbar -->
         <footer class="game-controls-bar">
@@ -308,7 +352,13 @@
         <div class="keyboard-bar">
             <span>Controls:</span>
             <kbd>1</kbd>-<kbd>0</kbd> Move Peg &bull;
-            <kbd>V</kbd> View (16:9 / 9:16) &bull;
+            <kbd>O</kbd> Auto Play &bull;
+            <kbd>K</kbd> Pause/Resume &bull;
+            <kbd>R</kbd> Restart &bull;
+            <kbd>Backspace</kbd> Stop &bull;
+            <kbd>B</kbd> Game Only &bull;
+            <kbd>G</kbd> 16:9 Full &bull;
+            <kbd>V</kbd> View (16:9 / Full / 9:16) &bull;
             <kbd>S</kbd> Shape &bull;
             <kbd>P</kbd> Picture Mode &bull;
             <kbd>U</kbd> Undo &bull;
@@ -321,6 +371,22 @@
     </div>
 
     <!-- ==================== MODALS ==================== -->
+
+    <!-- 0. Pause / Stop Session Modal -->
+    <div class="modal-backdrop" id="pauseModal">
+        <div class="modal-card victory-card pause-modal-card">
+            <div class="pause-modal-emoji" id="pauseModalEmoji">⏸️</div>
+            <h2 id="pauseModalTitle">Game Paused</h2>
+            <p id="pauseModalSub" style="color: var(--text-secondary); margin-top: 6px;">Timer &amp; Auto Mode frozen — resume right where you left off!</p>
+            <div class="pause-modal-actions">
+                <button class="btn-primary-action" id="resumeModalBtn" style="width: 100%;">▶️ Resume Game</button>
+                <div class="modal-buttons-row" style="margin-top: 10px;">
+                    <button class="btn-secondary-action" id="restartModalBtn">🔄 Restart</button>
+                    <button class="btn-secondary-action stop-modal-btn" id="stopModalBtn">⏹️ Stop</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 1. Victory Celebration Modal -->
     <div class="modal-backdrop" id="victoryModal">
@@ -451,6 +517,7 @@
     </div><!-- /.game-app -->
 
     <!-- Scripts -->
+    <script src="js/background-runtime.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/solver.js"></script>
     <script src="js/generator.js"></script>

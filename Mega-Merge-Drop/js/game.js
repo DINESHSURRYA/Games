@@ -12,7 +12,7 @@ class MegaMergeGame {
         // Preferences & persistent stats
         this.themeId = 'fruits';
         this.mode = 'classic'; // 'classic' | 'blitz' | 'chaos'
-        this.layout = 'studio'; // 'studio' | 'shorts'
+        this.layout = 'studio'; // 'studio' | 'wide16x9' | 'solo' | 'shorts'
         this.muted = false;
         this.bestScores = { classic: 0, blitz: 0, chaos: 0 };
         this.highestTierEver = 0;
@@ -28,6 +28,8 @@ class MegaMergeGame {
         this.holdUsedThisTurn = false;
         this.dropCooldown = 0;
         this.isGameOver = false;
+        this.isPaused = false;
+        this.isStopped = false;
         this.newRecordHit = false;
 
         // Combo & Fever state
@@ -65,15 +67,34 @@ class MegaMergeGame {
         this.accumulator = 0;
         this.hitstopTimer = 0;
 
+        // Auto-Play AI State & Full Showcase Auto-Director
+        this.autoPlay = false;
+        this.autoTargetX = ARENA_W / 2;
+        this.autoHasTarget = false;
+        this.autoDelayTimer = 0.25;
+        this.autoRestartTimer = 0;
+        this.autoThemeTimer = 18;
+        this.autoModeTimer = 75;
+        this.autoPowerTimer = 11;
+        this.autoChaosTimer = 14;
+        this.autoPowerCycle = 0;
+        this.autoChaosCycle = 0;
+
         this.loadStorage();
         this.cacheDOM();
         this.bindEvents();
         this.applyTheme(this.themeId, false);
         this.applyLayout(this.layout, false);
+        this.updateAutoPlayUI();
         this.updateMuteUI();
         this.startNewRun(this.mode);
 
-        requestAnimationFrame((ts) => this.loop(ts));
+        this.bgLoop = new BackgroundRuntime.Loop(
+            (dt) => this.update(dt),
+            () => this.renderFrame(),
+            { fps: 60, maxStepDt: 0.05, substepDt: 1 / 60, maxCatchup: 1.25 }
+        );
+        this.bgLoop.start();
     }
 
     loadStorage() {
@@ -82,12 +103,13 @@ class MegaMergeGame {
             if (raw) {
                 const data = JSON.parse(raw);
                 if (data.themeId && THEMES[data.themeId]) this.themeId = data.themeId;
-                if (data.layout === 'studio' || data.layout === 'shorts') this.layout = data.layout;
+                if (data.layout === 'studio' || data.layout === 'shorts' || data.layout === 'wide16x9' || data.layout === 'solo') this.layout = data.layout;
                 if (typeof data.muted === 'boolean') {
                     this.muted = data.muted;
                     soundFX.setMuted(this.muted);
                 }
                 if (data.bestScores) this.bestScores = { ...this.bestScores, ...data.bestScores };
+                if (typeof data.autoPlay === 'boolean') this.autoPlay = data.autoPlay;
                 if (typeof data.highestTierEver === 'number') this.highestTierEver = data.highestTierEver;
             }
         } catch (e) {
@@ -102,6 +124,7 @@ class MegaMergeGame {
                 layout: this.layout,
                 muted: this.muted,
                 bestScores: this.bestScores,
+                autoPlay: this.autoPlay,
                 highestTierEver: this.highestTierEver
             }));
         } catch (e) {
@@ -115,6 +138,29 @@ class MegaMergeGame {
             themeTagline: document.getElementById('themeTagline'),
             themeBtnIcon: document.getElementById('themeBtnIcon'),
             themeBtnName: document.getElementById('themeBtnName'),
+            autoPlayBtn: document.getElementById('autoPlayBtn'),
+            autoBtnLabel: document.getElementById('autoBtnLabel'),
+            soloAutoBtn: document.getElementById('soloAutoBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            pauseBtnIcon: document.getElementById('pauseBtnIcon'),
+            pauseBtnLabel: document.getElementById('pauseBtnLabel'),
+            stopBtn: document.getElementById('stopBtn'),
+            soloPauseBtn: document.getElementById('soloPauseBtn'),
+            soloStopBtn: document.getElementById('soloStopBtn'),
+            pauseOverlay: document.getElementById('pauseOverlay'),
+            pauseOverlayEmoji: document.getElementById('pauseOverlayEmoji'),
+            pauseOverlayTitle: document.getElementById('pauseOverlayTitle'),
+            pauseOverlaySub: document.getElementById('pauseOverlaySub'),
+            resumeOverlayBtn: document.getElementById('resumeOverlayBtn'),
+            restartOverlayBtn: document.getElementById('restartOverlayBtn'),
+            stopOverlayBtn: document.getElementById('stopOverlayBtn'),
+            soloToggleBtn: document.getElementById('soloToggleBtn'),
+            soloBtnLabel: document.getElementById('soloBtnLabel'),
+            soloExitBtn: document.getElementById('soloExitBtn'),
+            soloScoreVal: document.getElementById('soloScoreVal'),
+            soloBestVal: document.getElementById('soloBestVal'),
+            wideToggleBtn: document.getElementById('wideToggleBtn'),
+            wideBtnLabel: document.getElementById('wideBtnLabel'),
             shortsToggleBtn: document.getElementById('shortsToggleBtn'),
             shortsBtnLabel: document.getElementById('shortsBtnLabel'),
             muteBtn: document.getElementById('muteBtn'),
@@ -189,7 +235,7 @@ class MegaMergeGame {
             const pt = getCanvasCoords(e.clientX, e.clientY);
             this.aimX = pt.x;
 
-            if (this.isGameOver) return;
+            if (this.isGameOver || this.isPaused || this.isStopped) return;
 
             if (this.armedPower) {
                 const target = this.physics.findOrbAt(pt.x, pt.y);
@@ -213,9 +259,37 @@ class MegaMergeGame {
         document.getElementById('themeCycleBtn').addEventListener('click', () => this.cycleTheme());
         document.getElementById('sqThemeBtn').addEventListener('click', () => this.cycleTheme());
 
-        // 9:16 Shorts toggle
+        // Auto-Play, Pause/Resume, Stop, Game Only, 16:9 Full & 9:16 Shorts toggles
+        this.el.autoPlayBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.soloAutoBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.pauseBtn.addEventListener('click', () => { soundFX.unlock(); this.togglePause(); });
+        this.el.soloPauseBtn.addEventListener('click', () => { soundFX.unlock(); this.togglePause(); });
+        this.el.stopBtn.addEventListener('click', () => { soundFX.unlock(); this.stopGame(); });
+        this.el.soloStopBtn.addEventListener('click', () => { soundFX.unlock(); this.stopGame(); });
+        this.el.resumeOverlayBtn.addEventListener('click', () => { soundFX.unlock(); this.resumeGame(); });
+        this.el.restartOverlayBtn.addEventListener('click', () => { soundFX.unlock(); this.restartGame(); });
+        this.el.stopOverlayBtn.addEventListener('click', () => { soundFX.unlock(); this.stopGame(); });
+        this.el.soloToggleBtn.addEventListener('click', () => {
+            this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true);
+        });
+        this.el.soloExitBtn.addEventListener('click', () => {
+            this.applyLayout('studio', true);
+        });
+        document.getElementById('soloRestartBtn').addEventListener('click', () => this.startNewRun(this.mode));
+        document.getElementById('soloFsBtn').addEventListener('click', () => this.toggleFullscreen());
+        document.getElementById('soloHoldBtn').addEventListener('click', () => this.swapHold());
+        document.getElementById('soloThemeBtn').addEventListener('click', () => this.cycleTheme());
+        document.querySelectorAll('[data-solo-mode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                soundFX.unlock();
+                this.startNewRun(btn.dataset.soloMode);
+            });
+        });
+        this.el.wideToggleBtn.addEventListener('click', () => {
+            this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true);
+        });
         this.el.shortsToggleBtn.addEventListener('click', () => {
-            this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true);
+            this.applyLayout(this.layout === 'shorts' ? 'studio' : 'shorts', true);
         });
 
         // Mute / Restart / Fullscreen
@@ -260,8 +334,16 @@ class MegaMergeGame {
                 case 'Space':
                 case 'Enter':
                     e.preventDefault();
-                    if (this.isGameOver) this.startNewRun(this.mode);
+                    if (this.isPaused || this.isStopped) this.resumeGame();
+                    else if (this.isGameOver) this.startNewRun(this.mode);
                     else if (!this.armedPower) this.tryDrop();
+                    break;
+                case 'KeyK':
+                    this.togglePause();
+                    break;
+                case 'Backspace':
+                    e.preventDefault();
+                    this.stopGame();
                     break;
                 case 'KeyC':
                     this.swapHold();
@@ -278,13 +360,24 @@ class MegaMergeGame {
                     else this.triggerPowerButton('evolve');
                     break;
                 case 'Escape':
-                    this.cancelArmedPower();
+                    if (this.armedPower) this.cancelArmedPower();
+                    else if (this.isPaused) this.resumeGame();
+                    else if (this.layout === 'solo') this.applyLayout('studio', true);
+                    break;
+                case 'KeyO':
+                    this.toggleAutoPlay();
+                    break;
+                case 'KeyP':
+                    this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true);
                     break;
                 case 'KeyR':
                     this.startNewRun(this.mode);
                     break;
+                case 'KeyG':
+                    this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true);
+                    break;
                 case 'KeyV':
-                    this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true);
+                    this.cycleLayout();
                     break;
                 case 'KeyT':
                     this.cycleTheme();
@@ -308,13 +401,22 @@ class MegaMergeGame {
             if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keysHeld.right = false;
         });
 
-        window.addEventListener('resize', () => this.renderer.resize());
+        window.addEventListener('blur', () => {
+            this.keysHeld.left = false;
+            this.keysHeld.right = false;
+        });
+
+        window.addEventListener('resize', () => this.syncViewportGeometry());
+        document.addEventListener('fullscreenchange', () => setTimeout(() => this.syncViewportGeometry(), 60));
     }
 
     startNewRun(mode) {
         this.mode = mode || 'classic';
         document.querySelectorAll('.mode-pill').forEach((p) => {
             p.classList.toggle('active', p.dataset.mode === this.mode);
+        });
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => {
+            p.classList.toggle('active', p.dataset.soloMode === this.mode);
         });
 
         this.physics.reset();
@@ -329,6 +431,8 @@ class MegaMergeGame {
         this.holdUsedThisTurn = false;
         this.dropCooldown = 0.12;
         this.isGameOver = false;
+        this.isPaused = false;
+        this.isStopped = false;
         this.newRecordHit = false;
 
         this.comboCount = 0;
@@ -358,6 +462,8 @@ class MegaMergeGame {
         this.el.timerHudBox.style.display = this.mode === 'blitz' ? 'flex' : 'none';
         this.el.chaosAutoWrap.classList.toggle('hidden', this.mode !== 'chaos');
         this.el.gameOverOverlay.classList.add('hidden');
+        this.el.pauseOverlay.classList.add('hidden');
+        this.updatePauseStopUI();
         this.el.dangerPill.classList.add('hidden');
         this.el.feverBadge.classList.add('hidden');
         this.el.canvasFrame.classList.remove('fever-glow', 'danger-glow');
@@ -388,7 +494,7 @@ class MegaMergeGame {
     }
 
     tryDrop() {
-        if (this.isGameOver || this.dropCooldown > 0) return;
+        if (this.isGameOver || this.isPaused || this.isStopped || this.dropCooldown > 0) return;
 
         const r = TIER_RADII[this.currentTier];
         const dropX = Math.max(WALL_LEFT + r, Math.min(WALL_RIGHT - r, this.aimX));
@@ -414,7 +520,7 @@ class MegaMergeGame {
     }
 
     swapHold() {
-        if (this.isGameOver || this.holdUsedThisTurn) return;
+        if (this.isGameOver || this.isPaused || this.isStopped || this.holdUsedThisTurn) return;
         soundFX.playSwap();
         if (this.holdTier === null) {
             this.holdTier = this.currentTier;
@@ -577,7 +683,7 @@ class MegaMergeGame {
     // POWER-UPS
     // =========================================================================
     triggerPowerButton(power) {
-        if (this.isGameOver) return;
+        if (this.isGameOver || this.isPaused || this.isStopped) return;
         if ((this.powerCharges[power] || 0) <= 0) {
             this.renderer.spawnFloatingText(ARENA_W / 2, 160, 'Fill Fever Bar for more!', '#94a3b8', 0.9);
             return;
@@ -626,11 +732,11 @@ class MegaMergeGame {
     }
 
     autoExecutePower(power) {
-        if (this.physics.orbs.length === 0) return;
+        if ((this.powerCharges[power] || 0) <= 0 || this.physics.orbs.length === 0) return;
         let target = null;
         if (power === 'laser') {
-            // Auto-pick smallest orb blocking the stack
-            target = [...this.physics.orbs].sort((a, b) => a.tier - b.tier || a.y - b.y)[0];
+            // Auto-pick smallest orb blocking the stack (or highest orb near danger line)
+            target = [...this.physics.orbs].sort((a, b) => a.y - b.y || a.tier - b.tier)[0];
         } else if (power === 'evolve') {
             // Auto-pick highest orb below Tier 10 that matches another orb after evolving!
             const candidates = this.physics.orbs.filter((o) => o.tier < TIER_RADII.length - 1);
@@ -681,7 +787,7 @@ class MegaMergeGame {
     // STREAMER CHAOS DECK (Manual [1-5] OR Auto Every 25s in Chaos Mode)
     // =========================================================================
     triggerChaosEvent(type) {
-        if (this.isGameOver) return;
+        if (this.isGameOver || this.isPaused || this.isStopped) return;
         const theme = THEMES[this.themeId];
 
         if (type === 'quake') {
@@ -722,14 +828,9 @@ class MegaMergeGame {
     }
 
     // =========================================================================
-    // MAIN GAME LOOP (60fps Fixed Timestep + Hitstop)
+    // MAIN GAME LOOP (Background-Safe Dual-Clock 60fps Fixed Timestep + Hitstop)
     // =========================================================================
-    loop(ts) {
-        if (!this.lastTime) this.lastTime = ts;
-        const rawDt = Math.min(0.05, (ts - this.lastTime) / 1000);
-        this.lastTime = ts;
-
-        this.update(rawDt);
+    renderFrame() {
         this.renderer.render({
             themeId: this.themeId,
             orbs: this.physics.orbs,
@@ -745,19 +846,35 @@ class MegaMergeGame {
             isGameOver: this.isGameOver,
             activeChaosLabel: this.activeChaosLabel
         });
-
-        requestAnimationFrame((nextTs) => this.loop(nextTs));
     }
 
     update(dt) {
+        if (this.isPaused || this.isStopped) return;
         this.renderer.updateFX(dt);
 
-        if (this.isGameOver) return;
+        if (this.isGameOver) {
+            if (this.autoPlay) {
+                this.autoRestartTimer -= dt;
+                if (this.autoRestartTimer <= 0) {
+                    const modes = ['classic', 'blitz', 'chaos'];
+                    const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+                    this.cycleTheme();
+                    this.resetAutoDirectorTimers(false);
+                    this.startNewRun(nextMode);
+                }
+            }
+            return;
+        }
 
         // Keyboard smooth aim movement
         const aimSpeed = 370;
         if (this.keysHeld.left) this.aimX = Math.max(WALL_LEFT + 16, this.aimX - aimSpeed * dt);
         if (this.keysHeld.right) this.aimX = Math.min(WALL_RIGHT - 16, this.aimX + aimSpeed * dt);
+
+        // Auto-Play AI (smart column scoring, hold-swapping & clutch power-ups)
+        if (this.autoPlay && !this.keysHeld.left && !this.keysHeld.right && !this.armedPower) {
+            this.stepAutoPlay(dt);
+        }
 
         // Micro hitstop freeze on huge crunchy merges
         if (this.hitstopTimer > 0) {
@@ -889,6 +1006,7 @@ class MegaMergeGame {
 
     triggerGameOver(titleText) {
         this.isGameOver = true;
+        this.autoRestartTimer = 2.4;
         this.cancelArmedPower();
         soundFX.playGameOver();
         this.renderer.addShake(11);
@@ -917,6 +1035,10 @@ class MegaMergeGame {
     syncHUD() {
         this.el.scoreValue.textContent = this.score.toLocaleString();
         this.el.bestScoreValue.textContent = (this.bestScores[this.mode] || 0).toLocaleString();
+        if (this.el.soloScoreVal) {
+            this.el.soloScoreVal.textContent = this.score.toLocaleString();
+            this.el.soloBestVal.textContent = (this.bestScores[this.mode] || 0).toLocaleString();
+        }
 
         this.el.shakeCount.textContent = this.powerCharges.shake;
         this.el.laserCount.textContent = this.powerCharges.laser;
@@ -1004,12 +1126,350 @@ class MegaMergeGame {
         if (persist) this.saveStorage();
     }
 
+    // =========================================================================
+    // PAUSE / RESUME / RESTART / STOP SESSION CONTROLS
+    // =========================================================================
+    pauseGame() {
+        if (this.isGameOver || this.isStopped || this.isPaused) return;
+        this.isPaused = true;
+        this.keysHeld.left = false;
+        this.keysHeld.right = false;
+        this.cancelArmedPower();
+        this.updatePauseStopUI();
+        this.pushFeed('⏸️ Game Paused.');
+    }
+
+    resumeGame() {
+        if (this.isStopped) {
+            this.startNewRun(this.mode);
+            return;
+        }
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this.updatePauseStopUI();
+        this.pushFeed('▶️ Game Resumed!');
+    }
+
+    togglePause() {
+        if (this.isStopped) {
+            this.resumeGame();
+            return;
+        }
+        if (this.isGameOver) return;
+        if (this.isPaused) this.resumeGame();
+        else this.pauseGame();
+    }
+
+    restartGame() {
+        this.startNewRun(this.mode);
+    }
+
+    stopGame() {
+        if (this.autoPlay) {
+            this.toggleAutoPlay(false);
+        }
+        this.isPaused = false;
+        this.isStopped = true;
+        this.isGameOver = false;
+        this.keysHeld.left = false;
+        this.keysHeld.right = false;
+        this.cancelArmedPower();
+        this.physics.reset();
+        this.renderer.clearFX();
+        this.el.gameOverOverlay.classList.add('hidden');
+        this.el.dangerPill.classList.add('hidden');
+        this.el.feverBadge.classList.add('hidden');
+        this.el.canvasFrame.classList.remove('fever-glow', 'danger-glow');
+        this.el.feverWrap.classList.remove('fever-active');
+        this.updatePauseStopUI();
+        this.pushFeed('⏹️ Game Stopped — click Resume/Play or Restart anytime.');
+    }
+
+    updatePauseStopUI() {
+        const frozen = this.isPaused || this.isStopped;
+        if (this.el.pauseBtn) {
+            this.el.pauseBtn.classList.toggle('active', frozen);
+            this.el.pauseBtnIcon.textContent = frozen ? '▶️' : '⏸️';
+            this.el.pauseBtnLabel.textContent = this.isStopped ? 'Play' : (this.isPaused ? 'Resume' : 'Pause');
+        }
+        if (this.el.soloPauseBtn) {
+            this.el.soloPauseBtn.classList.toggle('active', frozen);
+            this.el.soloPauseBtn.textContent = frozen ? '▶️' : '⏸️';
+            this.el.soloPauseBtn.title = this.isStopped ? 'Start New Run [K]' : (this.isPaused ? 'Resume [K]' : 'Pause [K]');
+        }
+        if (this.el.stopBtn) {
+            this.el.stopBtn.classList.toggle('active', this.isStopped);
+        }
+        if (this.el.pauseOverlay) {
+            this.el.pauseOverlay.classList.toggle('hidden', !frozen);
+            if (this.isStopped) {
+                this.el.pauseOverlayEmoji.textContent = '⏹️';
+                this.el.pauseOverlayTitle.textContent = 'GAME STOPPED';
+                this.el.pauseOverlaySub.textContent = 'Session and Auto Mode stopped cleanly.';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ START NEW RUN <kbd>Space</kbd>';
+                this.el.stopOverlayBtn.style.display = 'none';
+            } else if (this.isPaused) {
+                this.el.pauseOverlayEmoji.textContent = '⏸️';
+                this.el.pauseOverlayTitle.textContent = 'GAME PAUSED';
+                this.el.pauseOverlaySub.textContent = 'Take a breather — resume right where you left off!';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ RESUME <kbd>K</kbd>';
+                this.el.stopOverlayBtn.style.display = '';
+            }
+        }
+    }
+
+    // =========================================================================
+    // AUTO-PLAY AI (Full Showcase Director: Themes, Modes, Powers & Chaos!)
+    // =========================================================================
+    resetAutoDirectorTimers(quickStart = false) {
+        this.autoThemeTimer = quickStart ? 12 : 24 + Math.random() * 8;
+        this.autoModeTimer = quickStart ? 58 : 75 + Math.random() * 15;
+        this.autoPowerTimer = quickStart ? 8 : 13 + Math.random() * 6;
+        this.autoChaosTimer = quickStart ? 10 : 16 + Math.random() * 7;
+    }
+
+    toggleAutoPlay(forceState) {
+        this.autoPlay = typeof forceState === 'boolean' ? forceState : !this.autoPlay;
+        this.autoHasTarget = false;
+        this.autoDelayTimer = 0.25;
+        this.autoRestartTimer = 0.5;
+        this.updateAutoPlayUI();
+        this.saveStorage();
+        if (this.autoPlay) {
+            if (this.isStopped) this.startNewRun(this.mode);
+            else if (this.isPaused) this.resumeGame();
+            this.resetAutoDirectorTimers(true);
+            this.pushFeed('🤖 AUTO MODE ON — Auto-cycling themes, modes, powers & chaos!', true);
+            this.renderer.spawnFloatingText(ARENA_W / 2, 165, '🤖 FULL AUTO MODE ON!', '#00f5d4', 1.15);
+        } else {
+            this.pushFeed('🎮 Manual Control Restored!');
+        }
+    }
+
+    stepAutoDirector(dt) {
+        // 1. Auto-cycle visual theme
+        this.autoThemeTimer -= dt;
+        if (this.autoThemeTimer <= 0) {
+            this.autoThemeTimer = 24 + Math.random() * 8;
+            this.cycleTheme();
+            const t = THEMES[this.themeId];
+            this.renderer.spawnFloatingText(ARENA_W / 2, 150, `${t.icon} THEME: ${t.name.toUpperCase()}`, '#38bdf8', 1.12);
+            this.pushFeed(`🤖 Auto Theme → ${t.icon} ${t.name}!`);
+        }
+
+        // 2. Auto-trigger Tactical Power-Ups (Evolve, Jar Quake, Laser Snipe)
+        this.autoPowerTimer -= dt;
+        if (this.autoPowerTimer <= 0 && this.physics.orbs.length >= 6) {
+            this.autoPowerTimer = 14 + Math.random() * 6;
+            const order = ['evolve', 'shake', 'laser'];
+            let fired = false;
+            for (let i = 0; i < order.length; i++) {
+                const p = order[(this.autoPowerCycle + i) % order.length];
+                if ((this.powerCharges[p] || 0) > 0) {
+                    this.autoPowerCycle = (this.autoPowerCycle + i + 1) % order.length;
+                    if (p === 'shake') this.triggerPowerButton('shake');
+                    else this.autoExecutePower(p);
+                    fired = true;
+                    break;
+                }
+            }
+            if (!fired) {
+                // Keep showcasing powers even during long runs by awarding a periodic auto bonus charge
+                this.grantRandomPowerUp('🤖 AUTO BONUS');
+            }
+        }
+
+        // 3. Auto-trigger Streamer Chaos Deck events across ALL modes
+        if (this.mode !== 'chaos') {
+            const hasActiveMod = this.modifiers.zeroG || this.modifiers.magnet || this.modifiers.rapid;
+            if (!hasActiveMod) {
+                this.autoChaosTimer -= dt;
+                if (this.autoChaosTimer <= 0 && this.physics.orbs.length >= 4) {
+                    this.autoChaosTimer = 16 + Math.random() * 7;
+                    const chaosList = ['quake', 'zerog', 'magnet', 'rapid', 'mystery'];
+                    const ev = chaosList[this.autoChaosCycle % chaosList.length];
+                    this.autoChaosCycle++;
+                    this.triggerChaosEvent(ev);
+                }
+            }
+        }
+
+        // 4. Auto-rotate Game Modes (Classic -> Blitz 120s -> Chaos Live)
+        this.autoModeTimer -= dt;
+        if (this.autoModeTimer <= 0 && this.dangerTimer < 1.2) {
+            const modes = ['classic', 'blitz', 'chaos'];
+            const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+            this.cycleTheme();
+            this.resetAutoDirectorTimers(false);
+            this.startNewRun(nextMode);
+            this.renderer.spawnFloatingText(ARENA_W / 2, 165, `🤖 AUTO MODE: ${nextMode.toUpperCase()}!`, '#facc15', 1.18);
+            return true;
+        }
+        return false;
+    }
+
+    updateAutoPlayUI() {
+        if (this.el.autoPlayBtn) {
+            this.el.autoPlayBtn.classList.toggle('active', this.autoPlay);
+            this.el.autoBtnLabel.textContent = this.autoPlay ? 'Auto: ON' : 'Auto Play';
+        }
+        if (this.el.soloAutoBtn) {
+            this.el.soloAutoBtn.classList.toggle('active', this.autoPlay);
+            this.el.soloAutoBtn.textContent = this.autoPlay ? '🤖 Auto: ON' : '🤖 Auto: OFF';
+        }
+    }
+
+    evaluateDropTier(tier) {
+        const r = TIER_RADII[tier];
+        const minX = WALL_LEFT + r + 2;
+        const maxX = WALL_RIGHT - r - 2;
+        const samples = Math.max(11, Math.min(25, Math.round((maxX - minX) / 28)));
+        let bestX = (minX + maxX) / 2;
+        let bestScore = -Infinity;
+
+        for (let i = 0; i <= samples; i++) {
+            const x = minX + (maxX - minX) * (i / samples);
+            let landY = FLOOR_Y - r;
+            let contactOrb = null;
+
+            for (const o of this.physics.orbs) {
+                const dx = Math.abs(o.x - x);
+                const sumR = o.r + r;
+                if (dx < sumR) {
+                    const dy = Math.sqrt(Math.max(0, sumR * sumR - dx * dx));
+                    const candY = o.y - dy;
+                    if (candY < landY) {
+                        landY = candY;
+                        contactOrb = o;
+                    }
+                }
+            }
+
+            // Prefer lower stack heights (higher Y value)
+            let score = landY * 0.45;
+            if (landY - r < DANGER_Y + 25) score -= 500;
+
+            if (contactOrb) {
+                if (contactOrb.tier === tier) score += 220; // direct instant merge!
+                else if (contactOrb.tier === tier + 1) score += 75; // chain-merge setup!
+                else if (contactOrb.tier === tier - 1) score -= 40;
+                else if (contactOrb.tier > tier + 1) score -= 65; // avoid burying small orbs
+            }
+
+            // Also reward landing adjacent to same-tier orbs
+            for (const o of this.physics.orbs) {
+                if (o === contactOrb) continue;
+                const d = Math.hypot(o.x - x, o.y - landY);
+                if (d < o.r + r + 28) {
+                    if (o.tier === tier) score += 130;
+                    else if (o.tier === tier + 1) score += 40;
+                }
+            }
+
+            score += (Math.random() - 0.5) * 6;
+            if (score > bestScore) {
+                bestScore = score;
+                bestX = x;
+            }
+        }
+        return { x: bestX, score: bestScore };
+    }
+
+    stepAutoPlay(dt) {
+        if (this.stepAutoDirector(dt)) return;
+
+        // Clutch power-up rescue when near overflow
+        if (this.dangerTimer > 1.35) {
+            if (this.powerCharges.laser > 0) {
+                this.autoExecutePower('laser');
+                return;
+            } else if (this.powerCharges.shake > 0) {
+                this.triggerPowerButton('shake');
+                return;
+            } else if (this.powerCharges.evolve > 0) {
+                this.autoExecutePower('evolve');
+                return;
+            }
+        }
+
+        if (this.dropCooldown > 0) {
+            this.autoHasTarget = false;
+            return;
+        }
+
+        if (!this.autoHasTarget) {
+            let best = this.evaluateDropTier(this.currentTier);
+            // Actively populate or swap Hold pocket for stronger merges!
+            if (!this.holdUsedThisTurn) {
+                if (this.holdTier === null && this.physics.orbs.length >= 3 && best.score < 320) {
+                    this.swapHold();
+                    best = this.evaluateDropTier(this.currentTier);
+                } else if (this.holdTier !== null && this.holdTier !== this.currentTier) {
+                    const holdEval = this.evaluateDropTier(this.holdTier);
+                    if (holdEval.score > best.score + 55) {
+                        this.swapHold();
+                        best = holdEval;
+                    }
+                }
+            }
+            this.autoTargetX = best.x;
+            this.autoHasTarget = true;
+            this.autoDelayTimer = (this.modifiers.rapid || this.mode === 'blitz' || this.feverTimer > 0) ? 0.14 : 0.28;
+        }
+
+        const speed = Math.max(440, (WALL_RIGHT - WALL_LEFT) * 1.15);
+        const diff = this.autoTargetX - this.aimX;
+        if (Math.abs(diff) > 6) {
+            this.aimX += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+        } else {
+            this.aimX = this.autoTargetX;
+            this.autoDelayTimer -= dt;
+            if (this.autoDelayTimer <= 0) {
+                this.tryDrop();
+                this.autoHasTarget = false;
+            }
+        }
+    }
+
+    syncViewportGeometry() {
+        const prevW = ARENA_W;
+        const targetW = this.layout === 'solo'
+            ? Math.max(440, Math.round(ARENA_H * (window.innerWidth / Math.max(1, window.innerHeight))))
+            : 440;
+        setMergeArenaWidth(targetW);
+
+        if (prevW > 0 && ARENA_W !== prevW) {
+            const scaleX = (WALL_RIGHT - WALL_LEFT) / Math.max(1, prevW - WALL_LEFT * 2);
+            this.aimX = Math.max(WALL_LEFT + 16, Math.min(WALL_RIGHT - 16, WALL_LEFT + (this.aimX - WALL_LEFT) * scaleX));
+            for (const o of this.physics.orbs) {
+                const nx = WALL_LEFT + (o.x - WALL_LEFT) * scaleX;
+                o.x = Math.max(WALL_LEFT + o.r, Math.min(WALL_RIGHT - o.r, nx));
+            }
+            for (const st of this.renderer.stars) {
+                st.x = Math.random() * ARENA_W;
+            }
+        }
+        this.renderer.resize();
+    }
+
+    cycleLayout() {
+        const order = ['studio', 'wide16x9', 'solo', 'shorts'];
+        const next = order[(order.indexOf(this.layout) + 1) % order.length];
+        this.applyLayout(next, true);
+    }
+
     applyLayout(layout, persist = true) {
-        this.layout = layout === 'shorts' ? 'shorts' : 'studio';
+        this.layout = (layout === 'shorts' || layout === 'wide16x9' || layout === 'solo') ? layout : 'studio';
         document.body.dataset.layout = this.layout;
+        this.el.soloToggleBtn.classList.toggle('active', this.layout === 'solo');
+        this.el.soloBtnLabel.textContent = this.layout === 'solo' ? 'Studio' : 'Full Game';
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
+        this.el.wideToggleBtn.classList.toggle('active', this.layout === 'wide16x9');
+        this.el.wideBtnLabel.textContent = this.layout === 'wide16x9' ? 'Studio' : '16:9 Full';
         this.el.shortsToggleBtn.classList.toggle('active', this.layout === 'shorts');
-        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? '16:9 Studio' : '9:16 Shorts';
-        setTimeout(() => this.renderer.resize(), 40);
+        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? 'Studio' : '9:16 Shorts';
+        this.syncViewportGeometry();
+        setTimeout(() => this.syncViewportGeometry(), 50);
         if (persist) this.saveStorage();
     }
 

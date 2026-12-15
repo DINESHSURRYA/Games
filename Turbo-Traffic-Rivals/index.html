@@ -44,6 +44,18 @@
 
             <!-- Header Tools -->
             <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Worlds, Modes, Cars/Bikes, Powers & Chaos!) [O]">
+                    <span>🤖</span>
+                    <span id="autoBtnLabel">Auto Play</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span>🎮</span>
+                    <span id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span>🖥️</span>
+                    <span id="wideBtnLabel">16:9 Full</span>
+                </button>
                 <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
                     <span>📱</span>
                     <span id="shortsBtnLabel">9:16 Shorts</span>
@@ -53,6 +65,14 @@
                     <span id="worldBtnName">Tokyo</span>
                 </button>
                 <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Race [K]">
+                    <span id="pauseBtnIcon">⏸️</span>
+                    <span id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Race & Auto Mode [Backspace]">
+                    <span>⏹️</span>
+                    <span>Stop</span>
+                </button>
                 <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Run [R]">🔄</button>
                 <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
             </div>
@@ -165,6 +185,49 @@
                     </div>
                     <div class="wheelie-pill hidden" id="wheeliePill">
                         🏍️ WHEELIE 2X!
+                    </div>
+
+                    <!-- Minimal Floating HUD & Exit Button (Visible Only in Game-Only Fullscreen Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span id="soloSpeedVal">165 km/h</span>
+                        <span>•</span>
+                        <span id="soloScoreVal">0</span>
+                        <span>•</span>
+                        <span id="soloNitroVal">🚀 55%</span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Auto-Play AI [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Race [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Run [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn mode-sync" data-solo-mode="endless">🏁 Highway</button>
+                        <button class="solo-dock-btn mode-sync" data-solo-mode="twoway">⚠️ 2-Way</button>
+                        <button class="solo-dock-btn mode-sync" data-solo-mode="police">🚨 Police</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" id="soloSwapBtn" title="Morph Car ↔ Bike [X]">⇄ Car/Bike</button>
+                        <button class="solo-dock-btn" data-power="emp" title="EMP Shockwave [Q]">⚡ EMP</button>
+                        <button class="solo-dock-btn" data-power="slowmo" title="Bullet Time [E]">⏱️ Slow-Mo</button>
+                        <button class="solo-dock-btn" id="soloWorldBtn" title="Switch Highway World [T]">🌃 World</button>
+                    </div>
+
+                    <!-- PAUSE / STOP OVERLAY -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="modal-card pause-card">
+                            <div class="modal-emoji" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">RACE PAUSED</h2>
+                            <p class="modal-sub" id="pauseOverlaySub">Engine idling — hit Resume to get back on the highway!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-launch-btn" id="resumeOverlayBtn">▶️ RESUME RACE <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- START / READY OVERLAY -->
@@ -316,7 +379,12 @@
             <span><kbd>Space</kbd> Nitro Overdrive</span>
             <span><kbd>X</kbd> Swap Car ↔ Bike</span>
             <span><kbd>Q</kbd> EMP • <kbd>E</kbd> Slow-Mo</span>
-            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>O</kbd> Auto Play</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>P</kbd> Game Only</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> Cycle View</span>
             <span><kbd>T</kbd> World</span>
         </footer>
     </div>
@@ -325,6 +393,7 @@
     <script src="js/audio.js"></script>
     <script src="js/highway.js"></script>
     <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
     <script src="js/game.js"></script>
 </body>
 </html>

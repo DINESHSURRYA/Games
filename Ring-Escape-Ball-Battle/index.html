@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RING ESCAPE BALL BATTLE — Hypnotic Musical Physics Arcade</title>
+    <meta name="description" content="Bounce, ascend musical scales, shatter rotating neon rings, multiply balls, and race in 1v1 Rival Duels! Built for YouTube Live, Shorts, and hypnotic play.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="cyber" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">💠</div>
+                <div class="brand-text">
+                    <h1>RING ESCAPE <span class="brand-accent">BATTLE</span></h1>
+                    <p id="themeTagline">Hypnotic Neon Ring Escape &amp; Musical Synth!</p>
+                </div>
+            </div>
+
+            <!-- 4 Game Mode Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="escape" title="10-Ring Musical Escape Challenge">
+                    <span>🌀</span> Escape
+                </button>
+                <button class="mode-pill" data-mode="grow" title="Ball grows +2.5px &amp; faster on every bounce!">
+                    <span>🎈</span> Grow
+                </button>
+                <button class="mode-pill" data-mode="multiply" title="Escaping a ring spawns 2× glowing musical balls (up to 48)!">
+                    <span>✨</span> Multiply
+                </button>
+                <button class="mode-pill" data-mode="duel" title="1v1 Rival Ball Race out of 10 concentric rings!">
+                    <span>⚔️</span> 1v1 Duel
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Themes, Scales, Modes, Duels, Powers &amp; Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Mode</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="scaleCycleBtn" title="Switch Musical Synth Scale [S]">
+                    <span class="btn-ico" id="scaleBtnIcon">🎵</span>
+                    <span class="btn-lbl" id="scaleBtnName">Pentatonic</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Visual Theme [T]">
+                    <span class="btn-ico" id="themeBtnIcon">💠</span>
+                    <span class="btn-lbl" id="themeBtnName">Cyber</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Synth Audio [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Game &amp; Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Round [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Browser Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout (Auto-adapts to 9:16 Shorts, 16:9 Full & Solo) -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Musical Synth Scale + 1v1 Duel Rivalry + Tactical Powers -->
+            <aside class="side-panel left-panel">
+                <!-- 1v1 Duel Rivalry & Scoreboard -->
+                <section class="glass-card rivalry-card" id="rivalryCard">
+                    <div class="card-head">
+                        <h3>⚔️ Duel Rivalries</h3>
+                        <span class="pill-mini accent" id="rivalryModePill">1v1 Arena</span>
+                    </div>
+                    <div class="duel-scoreboard" id="duelScoreboard">
+                        <div class="duel-side side-a">
+                            <span class="duel-emoji" id="duelEmojiA">🐐</span>
+                            <span class="duel-name" id="duelNameA">MESSI</span>
+                            <strong class="duel-score" id="duelScoreA">0</strong>
+                        </div>
+                        <div class="duel-vs">VS</div>
+                        <div class="duel-side side-b">
+                            <span class="duel-emoji" id="duelEmojiB">👑</span>
+                            <span class="duel-name" id="duelNameB">RONALDO</span>
+                            <strong class="duel-score" id="duelScoreB">0</strong>
+                        </div>
+                    </div>
+                    <div class="rivalry-grid" id="rivalryGrid">
+                        <!-- Populated dynamically by game.js -->
+                    </div>
+                </section>
+
+                <!-- Musical Synth Scale Selector -->
+                <section class="glass-card scale-card">
+                    <div class="card-head">
+                        <h3>🎹 Musical Scale</h3>
+                        <span class="pill-mini" id="lastNotePill">♪ READY</span>
+                    </div>
+                    <div class="scale-grid" id="scaleGrid">
+                        <button class="scale-chip active" data-scale="pentatonic">🎵 Pentatonic</button>
+                        <button class="scale-chip" data-scale="synthwave">🎹 Synthwave</button>
+                        <button class="scale-chip" data-scale="arcade">🕹️ Arcade</button>
+                        <button class="scale-chip" data-scale="chill">🌙 Chill</button>
+                    </div>
+                </section>
+
+                <!-- Tactical Powers [Q / W / E] -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>⚡ Tactical Powers</h3>
+                        <span class="pill-mini accent">Q / W / E</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerSplitBtn" data-power="split" title="Duplicate a ball into two glowing musical balls! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">🪩</span>
+                                <div class="power-info">
+                                    <strong>Split Ball +1</strong>
+                                    <small>Clone active orb <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="splitCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerShatterBtn" data-power="shatter" title="Instantly shatter the innermost ring into glowing shards! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">💥</span>
+                                <div class="power-info">
+                                    <strong>Shatter Inner Ring</strong>
+                                    <small>Instant ring break <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="shatterCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerBoostBtn" data-power="boost" title="Supercharge gravity &amp; bounce energy for 6 seconds! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">🚀</span>
+                                <div class="power-info">
+                                    <strong>Turbo Gravity</strong>
+                                    <small>Hyper bounce burst <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="boostCount">3</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: HUD Strip + Escape Progress + Physics Canvas -->
+            <section class="arena-column">
+                <!-- Compact HUD Row -->
+                <div class="hud-strip">
+                    <div class="hud-box">
+                        <span class="hud-label">SCORE</span>
+                        <span class="hud-value" id="scoreValue">0</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">RINGS LEFT</span>
+                        <span class="hud-value cyan" id="ringsLeftValue">10</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">TIME</span>
+                        <span class="hud-value gold" id="timerValue">0.0s</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label" id="modeMetricLabel">BALLS</span>
+                        <span class="hud-value pink" id="modeMetricValue">1</span>
+                    </div>
+                </div>
+
+                <!-- Ring Escape Progress Bar -->
+                <div class="progress-bar-wrap" id="escapeProgressWrap">
+                    <div class="progress-meta">
+                        <span class="progress-title" id="escapeProgressTitle">🌀 10-RING ESCAPE</span>
+                        <span class="progress-status" id="escapeProgressStatus">Click canvas or press Space for an impulse kick!</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="escapeProgressFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Main Physics Canvas Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Active Chaos / Overdrive Badge -->
+                    <div class="chaos-badge hidden" id="chaosBadge">
+                        🌈 RAINBOW OVERDRIVE!
+                    </div>
+
+                    <!-- Minimal Floating HUD & Controls (Visible Only in Solo 100vw×100vh Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>RINGS <b id="soloRingsVal">10</b></span>
+                        <span>•</span>
+                        <span>SCORE <b id="soloScoreVal">0</b></span>
+                        <span>•</span>
+                        <span>ESCAPES <b id="soloEscapesVal">0</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Full Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Round [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn active" data-solo-mode="escape">🌀 Escape</button>
+                        <button class="solo-dock-btn" data-solo-mode="grow">🎈 Grow</button>
+                        <button class="solo-dock-btn" data-solo-mode="multiply">✨ Multiply</button>
+                        <button class="solo-dock-btn" data-solo-mode="duel">⚔️ Duel</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-power="split" title="Split Ball [Q]">🪩 Split</button>
+                        <button class="solo-dock-btn" data-power="shatter" title="Shatter Inner Ring [W]">💥 Shatter</button>
+                        <button class="solo-dock-btn" data-power="boost" title="Turbo Gravity [E]">🚀 Turbo</button>
+                        <button class="solo-dock-btn" id="soloScaleBtn" title="Switch Musical Scale [S]">🎵 Scale</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Theme [T]">🎨 Theme</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">GAME PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Take a breather — resume right where you left off!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Round Victory / Escape Summary Overlay -->
+                    <div class="overlay-screen hidden" id="roundOverOverlay">
+                        <div class="overlay-card">
+                            <div class="overlay-badge" id="roundOverEmoji">🏆</div>
+                            <h2 id="roundOverTitle">ALL RINGS ESCAPED!</h2>
+                            <p class="overlay-sub" id="roundOverSubtitle">Flawless harmonic breakout!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>ROUND SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>ESCAPE TIME</span>
+                                    <strong class="cyan" id="finalTimeVal">0.0s</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BOUNCES</span>
+                                    <strong class="pink" id="finalBouncesVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>TOTAL ESCAPES</span>
+                                    <strong class="gold" id="finalEscapesVal">0</strong>
+                                </div>
+                            </div>
+
+                            <div class="new-record-ribbon hidden" id="newRecordRibbon">
+                                🏆 NEW PERSONAL RECORD! 🏆
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                🚀 NEXT ROUND <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power Bar (Shown in 9:16 Shorts Mode & Mobile) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="split">🪩 Split <b id="sqSplit">3</b></button>
+                    <button class="sq-btn" data-power="shatter">💥 Break <b id="sqShatter">2</b></button>
+                    <button class="sq-btn" data-power="boost">🚀 Turbo <b id="sqBoost">3</b></button>
+                    <button class="sq-btn" id="sqScaleBtn">🎵 Scale</button>
+                    <button class="sq-btn" id="sqThemeBtn">🎨 Theme</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Lifetime Telemetry + Streamer Chaos Deck + Highlight Feed -->
+            <aside class="side-panel right-panel">
+                <!-- Persistent Career & Live Telemetry -->
+                <section class="glass-card stats-card">
+                    <div class="card-head">
+                        <h3>📊 Telemetry</h3>
+                        <span class="pill-mini" id="speedPeakPill">Peak 0 px/s</span>
+                    </div>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <span class="tele-lbl">Rings Shattered</span>
+                            <strong id="statRingsShattered" class="cyan">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Escapes</span>
+                            <strong id="statEscapes" class="gold">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Run Bounces</span>
+                            <strong id="statBounces">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Best Score</span>
+                            <strong id="statBestScore" class="pink">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger live viewer chaos with keys <kbd>1</kbd>–<kbd>5</kbd> (or automatic in Auto Mode!)</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="reverse" title="Reverse all ring rotation directions! [1]">
+                            <span>🔄</span> Reverse Spin <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="hyperspeed" title="2X Hyper Speed physics &amp; spin for 8s! [2]">
+                            <span>⚡</span> 2X Speed <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="swarm" title="Spawn +5 glowing musical balls immediately! [3]">
+                            <span>💥</span> +5 Balls <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="widegaps" title="Widen all ring escape gaps 1.85× for 8s! [4]">
+                            <span>🕳️</span> Giant Gaps <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="rainbow" title="Prismatic Rainbow Overdrive + 2X Score for 10s! [5]">
+                            <span>🌈</span> Rainbow Overdrive <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Highlight Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>⚡ Live Highlights</h3>
+                        <span class="pill-mini">FEED</span>
+                    </div>
+                    <ul class="highlight-feed" id="highlightFeed">
+                        <li class="feed-item">🎵 Click canvas or press <kbd>Space</kbd> for an impulse kick!</li>
+                        <li class="feed-item">🌀 Escape through the spinning gaps to shatter neon rings!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Click / Space</strong> Impulse Kick</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chaos Deck</span>
+            <span><kbd>S</kbd> Scale</span>
+            <span><kbd>T</kbd> Theme</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd> Full Game</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> Shorts</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/themes.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

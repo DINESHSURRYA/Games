@@ -84,8 +84,12 @@ class BeadPuzzleGame {
         this.moves = 0;
         this.parMoves = 10;
         this.timeSeconds = 0;
+        this.roundStartMs = 0;
         this.timerInterval = null;
         this.isWon = false;
+        this.isPaused = false;
+        this.isStopped = false;
+        this.pausedAtMs = 0;
         this.isAnimating = false;
         this.currentLevelIndex = 0;
         this.maxUnlockedLevel = 1;
@@ -109,6 +113,21 @@ class BeadPuzzleGame {
         this.activePicturePlayers = ['ronaldo', 'messi'];
         this.currentRefPlayer = 'ronaldo';
 
+        // Auto-Play AI State & Full Showcase Auto-Director
+        this.autoPlay = false;
+        this.autoPlayInterval = null;
+        this.autoColorQueue = [];
+        this.autoRecentStates = new Set();
+        this.autoLastMove = null;
+        this.autoVictoryTimer = 0;
+        this.autoThemeTimerMs = 14000;
+        this.autoShapeTimerMs = 20000;
+        this.autoHintTimerMs = 10000;
+        this.autoExtraPegTimerMs = 16000;
+        this.autoShowcaseIndex = 0;
+        this.autoSoloStarIndex = 0;
+        this.autoColorLevelCursor = 0;
+
         this.initStorage();
         this.cacheDOMElements();
         this.bindEvents();
@@ -116,6 +135,8 @@ class BeadPuzzleGame {
         this.setupStandResizeObserver();
 
         this.confetti = new ConfettiEngine('confettiCanvas');
+        this.updateAutoPlayUI();
+        if (this.autoPlay) this.startAutoPlayTicker();
     }
 
     initStorage() {
@@ -140,7 +161,10 @@ class BeadPuzzleGame {
             if (savedMode === 'picture' || savedMode === 'color') this.gameMode = savedMode;
 
             const savedView = localStorage.getItem('color_puzzle_view_mode');
-            if (savedView === 'horizontal' || savedView === 'vertical') this.viewMode = savedView;
+            if (savedView === 'horizontal' || savedView === 'vertical' || savedView === 'full16x9' || savedView === 'solo') this.viewMode = savedView;
+
+            const savedAuto = localStorage.getItem('color_puzzle_autoplay');
+            if (savedAuto !== null) this.autoPlay = savedAuto === 'true';
         } catch (e) {
             console.warn("LocalStorage access error:", e);
         }
@@ -163,6 +187,22 @@ class BeadPuzzleGame {
         this.muteBtn = document.getElementById('muteBtn');
         this.themeBtn = document.getElementById('themeBtn');
         this.shapeToggleBtn = document.getElementById('shapeToggleBtn');
+        this.autoPlayBtn = document.getElementById('autoPlayBtn');
+        this.autoPlayBtnLabel = document.getElementById('autoPlayBtnLabel');
+        this.floatingAutoBtn = document.getElementById('floatingAutoBtn');
+        this.pauseBtn = document.getElementById('pauseBtn');
+        this.pauseBtnIcon = document.getElementById('pauseBtnIcon');
+        this.pauseBtnLabel = document.getElementById('pauseBtnLabel');
+        this.stopBtn = document.getElementById('stopBtn');
+        this.soloPauseBtn = document.getElementById('soloPauseBtn');
+        this.soloStopBtn = document.getElementById('soloStopBtn');
+        this.pauseModal = document.getElementById('pauseModal');
+        this.pauseModalEmoji = document.getElementById('pauseModalEmoji');
+        this.pauseModalTitle = document.getElementById('pauseModalTitle');
+        this.pauseModalSub = document.getElementById('pauseModalSub');
+        this.resumeModalBtn = document.getElementById('resumeModalBtn');
+        this.restartModalBtn = document.getElementById('restartModalBtn');
+        this.stopModalBtn = document.getElementById('stopModalBtn');
         
         // Picture Mode UI
         this.pictureRefCard = document.getElementById('pictureRefCard');
@@ -176,6 +216,8 @@ class BeadPuzzleGame {
         this.colorModeTab = document.getElementById('colorModeTab');
         this.pictureModeTab = document.getElementById('pictureModeTab');
         this.horizontalViewTab = document.getElementById('horizontalViewTab');
+        this.fullWideViewTab = document.getElementById('fullWideViewTab');
+        this.soloViewTab = document.getElementById('soloViewTab');
         this.verticalViewTab = document.getElementById('verticalViewTab');
         this.verticalFrameSizeEl = document.getElementById('verticalFrameSize');
         this.toggleFrameGuideBtn = document.getElementById('toggleFrameGuideBtn');
@@ -199,6 +241,12 @@ class BeadPuzzleGame {
         if (this.horizontalViewTab) {
             this.horizontalViewTab.addEventListener('click', () => this.setViewMode('horizontal'));
         }
+        if (this.fullWideViewTab) {
+            this.fullWideViewTab.addEventListener('click', () => this.setViewMode('full16x9'));
+        }
+        if (this.soloViewTab) {
+            this.soloViewTab.addEventListener('click', () => this.setViewMode('solo'));
+        }
         if (this.verticalViewTab) {
             this.verticalViewTab.addEventListener('click', () => this.setViewMode('vertical'));
         }
@@ -209,10 +257,38 @@ class BeadPuzzleGame {
             this.pureVerticalBtn.addEventListener('click', () => this.toggleCleanFocus(true));
         }
         if (this.exitCleanFocusBtn) {
-            this.exitCleanFocusBtn.addEventListener('click', () => this.toggleCleanFocus(false));
+            this.exitCleanFocusBtn.addEventListener('click', () => {
+                if (this.viewMode === 'full16x9' || this.viewMode === 'solo') this.setViewMode('horizontal');
+                else this.toggleCleanFocus(false);
+            });
         }
 
         this.shapeToggleBtn.addEventListener('click', () => this.toggleShape());
+        if (this.autoPlayBtn) {
+            this.autoPlayBtn.addEventListener('click', () => this.toggleAutoPlay());
+        }
+        if (this.floatingAutoBtn) {
+            this.floatingAutoBtn.addEventListener('click', () => this.toggleAutoPlay());
+        }
+        if (this.pauseBtn) this.pauseBtn.addEventListener('click', () => this.togglePause());
+        if (this.stopBtn) this.stopBtn.addEventListener('click', () => this.stopGame());
+        if (this.soloPauseBtn) this.soloPauseBtn.addEventListener('click', () => this.togglePause());
+        if (this.soloStopBtn) this.soloStopBtn.addEventListener('click', () => this.stopGame());
+        if (this.resumeModalBtn) this.resumeModalBtn.addEventListener('click', () => this.resumeGame());
+        if (this.restartModalBtn) this.restartModalBtn.addEventListener('click', () => this.restartCurrentLevel());
+        if (this.stopModalBtn) this.stopModalBtn.addEventListener('click', () => this.stopGame());
+        const soloColorBtn = document.getElementById('soloColorModeBtn');
+        const soloPicBtn = document.getElementById('soloPicModeBtn');
+        const soloUndoBtn = document.getElementById('soloUndoBtn');
+        const soloRestartBtn = document.getElementById('soloRestartBtn');
+        const soloHintBtn = document.getElementById('soloHintBtn');
+        const soloFsBtn = document.getElementById('soloFsBtn');
+        if (soloColorBtn) soloColorBtn.addEventListener('click', () => this.switchMode('color'));
+        if (soloPicBtn) soloPicBtn.addEventListener('click', () => this.switchMode('picture'));
+        if (soloUndoBtn) soloUndoBtn.addEventListener('click', () => this.undoMove());
+        if (soloRestartBtn) soloRestartBtn.addEventListener('click', () => this.restartCurrentLevel());
+        if (soloHintBtn) soloHintBtn.addEventListener('click', () => this.triggerHint());
+        if (soloFsBtn) soloFsBtn.addEventListener('click', () => this.toggleFullScreen());
 
         // Header buttons
         document.getElementById('levelsBtn').addEventListener('click', () => this.openLevelsModal());
@@ -277,7 +353,13 @@ class BeadPuzzleGame {
 
         document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
             backdrop.addEventListener('click', (e) => {
-                if (e.target === backdrop) this.closeAllModals();
+                if (e.target === backdrop) {
+                    if (backdrop === this.pauseModal) {
+                        if (this.isPaused) this.resumeGame();
+                    } else {
+                        this.closeAllModals();
+                    }
+                }
             });
         });
 
@@ -311,6 +393,21 @@ class BeadPuzzleGame {
             } else if (key === 'r') {
                 e.preventDefault();
                 this.restartCurrentLevel();
+            } else if (key === 'k') {
+                e.preventDefault();
+                this.togglePause();
+            } else if (key === 'backspace') {
+                e.preventDefault();
+                this.stopGame();
+            } else if (key === 'o') {
+                e.preventDefault();
+                this.toggleAutoPlay();
+            } else if (key === 'b') {
+                e.preventDefault();
+                this.setViewMode(this.viewMode === 'solo' ? 'horizontal' : 'solo');
+            } else if (key === 'g') {
+                e.preventDefault();
+                this.setViewMode(this.viewMode === 'full16x9' ? 'horizontal' : 'full16x9');
             } else if (key === 'v') {
                 e.preventDefault();
                 this.toggleViewMode();
@@ -337,7 +434,17 @@ class BeadPuzzleGame {
                 this.toggleFullScreen();
             } else if (key === 'escape' || key === ' ') {
                 e.preventDefault();
-                if (key === 'escape' && this.cleanFocus) {
+                if (this.isPaused) {
+                    this.resumeGame();
+                    return;
+                }
+                if (this.isStopped && key === ' ') {
+                    this.resumeGame();
+                    return;
+                }
+                if (key === 'escape' && (this.viewMode === 'full16x9' || this.viewMode === 'solo')) {
+                    this.setViewMode('horizontal');
+                } else if (key === 'escape' && this.cleanFocus) {
                     this.toggleCleanFocus(false);
                 }
                 this.deselectCurrent();
@@ -351,19 +458,27 @@ class BeadPuzzleGame {
     // =========================================================================
 
     setViewMode(mode, silent = false) {
-        if (mode !== 'horizontal' && mode !== 'vertical') mode = 'horizontal';
+        if (mode !== 'horizontal' && mode !== 'vertical' && mode !== 'full16x9' && mode !== 'solo') mode = 'horizontal';
         const changed = this.viewMode !== mode;
         this.viewMode = mode;
 
         document.body.classList.toggle('view-horizontal', mode === 'horizontal');
+        document.body.classList.toggle('view-full16x9', mode === 'full16x9');
+        document.body.classList.toggle('view-solo', mode === 'solo');
         document.body.classList.toggle('view-vertical', mode === 'vertical');
 
-        if (mode === 'horizontal' && this.cleanFocus) {
+        if (mode !== 'vertical' && this.cleanFocus) {
             this.toggleCleanFocus(false, true);
         }
 
         if (this.horizontalViewTab) {
             this.horizontalViewTab.classList.toggle('active', mode === 'horizontal');
+        }
+        if (this.fullWideViewTab) {
+            this.fullWideViewTab.classList.toggle('active', mode === 'full16x9');
+        }
+        if (this.soloViewTab) {
+            this.soloViewTab.classList.toggle('active', mode === 'solo');
         }
         if (this.verticalViewTab) {
             this.verticalViewTab.classList.toggle('active', mode === 'vertical');
@@ -380,11 +495,14 @@ class BeadPuzzleGame {
         if (this.rods && this.rods.length > 0) {
             this.renderStand();
             requestAnimationFrame(() => this.fitStandToStage());
+            setTimeout(() => this.fitStandToStage(), 60);
         }
     }
 
     toggleViewMode() {
-        this.setViewMode(this.viewMode === 'horizontal' ? 'vertical' : 'horizontal');
+        const order = ['horizontal', 'full16x9', 'solo', 'vertical'];
+        const next = order[(order.indexOf(this.viewMode) + 1) % order.length];
+        this.setViewMode(next);
     }
 
     toggleFrameGuide() {
@@ -498,12 +616,12 @@ class BeadPuzzleGame {
         }
     }
 
-    setPictureMatch(matchType) {
+    setPictureMatch(matchType, preserveTheme = false) {
         if (matchType === 'duel' || matchType === '2' || matchType === 2) {
             this.activePicturePlayers = ['ronaldo', 'messi'];
             this.pictureSlicesPerPlayer = 6;
             this.picturePlayerCount = 2;
-            this.setTheme('clasico');
+            if (!preserveTheme) this.setTheme('clasico');
         } else if (matchType === '3' || matchType === 3) {
             this.activePicturePlayers = ['ronaldo', 'messi', 'neymar'];
             this.pictureSlicesPerPlayer = 6;
@@ -526,13 +644,13 @@ class BeadPuzzleGame {
         this.loadPictureStackPuzzle();
     }
 
-    setPictureSolo(playerId) {
+    setPictureSolo(playerId, preserveTheme = false) {
         if (!PLAYERS_DATA[playerId]) playerId = 'ronaldo';
         this.activePicturePlayers = [playerId];
         this.pictureSlicesPerPlayer = 8;
         this.picturePlayerCount = 1;
         this.currentRefPlayer = playerId;
-        if (playerId === 'ronaldo' || playerId === 'messi') {
+        if (!preserveTheme && (playerId === 'ronaldo' || playerId === 'messi')) {
             this.setTheme('clasico');
         }
         this.updatePictureColumnSizing();
@@ -725,14 +843,30 @@ class BeadPuzzleGame {
         this.moves = 0;
         this.selectedRod = null;
         this.isWon = false;
+        this.isPaused = false;
+        this.isStopped = false;
+        this.pausedAtMs = 0;
         this.isAnimating = false;
+        if (this.pauseModal) this.pauseModal.classList.remove('open');
+        this.updatePauseStopUI();
+        this.autoColorQueue = [];
+        this.autoRecentStates = new Set();
+        this.autoLastMove = null;
+        this.autoVictoryTimer = 0;
         this.timeSeconds = 0;
+        this.roundStartMs = Date.now();
+        this.updateTimerDisplay();
 
-        clearInterval(this.timerInterval);
-        this.timerInterval = setInterval(() => {
-            this.timeSeconds++;
-            this.updateTimerDisplay();
-        }, 1000);
+        if (this.timerInterval) this.timerInterval.stop();
+        this.timerInterval = new BackgroundRuntime.Interval(() => {
+            if (this.isWon || this.isPaused || this.isStopped) return;
+            const elapsed = Math.floor((Date.now() - this.roundStartMs) / 1000);
+            if (elapsed !== this.timeSeconds) {
+                this.timeSeconds = elapsed;
+                this.updateTimerDisplay();
+            }
+        }, 250);
+        this.timerInterval.start();
 
         this.levelTitleEl.textContent = title;
         this.levelSubtitleEl.textContent = subtitle;
@@ -1113,12 +1247,14 @@ class BeadPuzzleGame {
         if (!availW || !availH || !natW || !natH) return;
 
         const isVertical = this.viewMode === 'vertical';
-        const padX = isVertical ? Math.max(10, availW * 0.03) : Math.max(20, availW * 0.035);
-        const padY = isVertical ? Math.max(10, availH * 0.022) : Math.max(14, availH * 0.035);
+        const isFull16x9 = this.viewMode === 'full16x9';
+        const isSolo = this.viewMode === 'solo';
+        const padX = isVertical ? Math.max(10, availW * 0.03) : (isSolo ? Math.max(8, availW * 0.015) : (isFull16x9 ? Math.max(12, availW * 0.02) : Math.max(20, availW * 0.035)));
+        const padY = isVertical ? Math.max(10, availH * 0.022) : (isSolo ? Math.max(8, availH * 0.015) : (isFull16x9 ? Math.max(10, availH * 0.02) : Math.max(14, availH * 0.035)));
 
         const scaleX = (availW - padX * 2) / natW;
         const scaleY = (availH - padY * 2) / natH;
-        const maxScale = isVertical ? 2.2 : 1.65;
+        const maxScale = isVertical ? 2.2 : (isSolo ? 2.8 : (isFull16x9 ? 2.4 : 1.65));
 
         const scale = Math.max(0.24, Math.min(scaleX, scaleY, maxScale));
         this.currentStandScale = scale;
@@ -1169,7 +1305,7 @@ class BeadPuzzleGame {
     // =========================================================================
 
     handleRodClick(rodIdx) {
-        if (this.isWon || this.isAnimating) return;
+        if (this.isWon || this.isAnimating || this.isPaused || this.isStopped) return;
         this.clearHints();
 
         // 1. None selected
@@ -1337,7 +1473,7 @@ class BeadPuzzleGame {
     }
 
     undoMove() {
-        if (this.history.length === 0 || this.isAnimating || this.isWon) return;
+        if (this.history.length === 0 || this.isAnimating || this.isWon || this.isPaused || this.isStopped) return;
 
         const lastMove = this.history.pop();
         const item = this.rods[lastMove.to].pop();
@@ -1352,7 +1488,7 @@ class BeadPuzzleGame {
     }
 
     addExtraRod() {
-        if (this.extraRodsAdded >= 2 || this.isWon) return;
+        if (this.extraRodsAdded >= 2 || this.isWon || this.isPaused || this.isStopped) return;
         this.extraRodsAdded++;
         this.rods.push([]);
         sounds.playClick();
@@ -1397,7 +1533,8 @@ class BeadPuzzleGame {
 
     handlePictureVictory() {
         this.isWon = true;
-        clearInterval(this.timerInterval);
+        this.autoVictoryTimer = 2600;
+        if (this.timerInterval) this.timerInterval.stop();
 
         sounds.playVictory();
         this.confetti.explode(220);
@@ -1435,7 +1572,8 @@ class BeadPuzzleGame {
 
     handleVictory() {
         this.isWon = true;
-        clearInterval(this.timerInterval);
+        this.autoVictoryTimer = 2600;
+        if (this.timerInterval) this.timerInterval.stop();
 
         sounds.playVictory();
         this.confetti.explode(150);
@@ -1500,6 +1638,477 @@ class BeadPuzzleGame {
         this.resetGameRound(`Level ${levelNum}`, `${colors} Colors · ${cap} Stack Depth`);
     }
 
+    // =========================================================================
+    // PAUSE / RESUME / RESTART / STOP SESSION CONTROLS
+    // =========================================================================
+
+    pauseGame() {
+        if (this.isWon || this.isPaused || this.isStopped) return;
+        this.isPaused = true;
+        this.pausedAtMs = Date.now();
+        this.selectedRod = null;
+        sounds.playClick();
+        this.updatePauseStopUI();
+    }
+
+    resumeGame() {
+        if (this.isStopped) {
+            this.restartCurrentLevel();
+            return;
+        }
+        if (!this.isPaused) return;
+        if (this.pausedAtMs > 0) {
+            this.roundStartMs += (Date.now() - this.pausedAtMs);
+            this.pausedAtMs = 0;
+        }
+        this.isPaused = false;
+        sounds.playClick();
+        this.updatePauseStopUI();
+    }
+
+    togglePause() {
+        if (this.isStopped) {
+            this.resumeGame();
+            return;
+        }
+        if (this.isWon) return;
+        if (this.isPaused) this.resumeGame();
+        else this.pauseGame();
+    }
+
+    stopGame() {
+        if (this.autoPlay) {
+            this.toggleAutoPlay(false);
+        }
+        if (this.timerInterval) this.timerInterval.stop();
+        this.isPaused = false;
+        this.isStopped = true;
+        this.selectedRod = null;
+        this.clearHints();
+        this.closeAllModals();
+        sounds.playClick();
+        this.updatePauseStopUI();
+    }
+
+    updatePauseStopUI() {
+        const frozen = this.isPaused || this.isStopped;
+        if (this.pauseBtn) {
+            this.pauseBtn.classList.toggle('active', frozen);
+            if (this.pauseBtnIcon) this.pauseBtnIcon.textContent = frozen ? '▶️' : '⏸️';
+            if (this.pauseBtnLabel) this.pauseBtnLabel.textContent = this.isStopped ? 'Play' : (this.isPaused ? 'Resume' : 'Pause');
+        }
+        if (this.soloPauseBtn) {
+            this.soloPauseBtn.textContent = this.isStopped ? '▶️ Play' : (this.isPaused ? '▶️ Resume' : '⏸️ Pause');
+        }
+        if (this.stopBtn) {
+            this.stopBtn.classList.toggle('active', this.isStopped);
+        }
+        if (this.pauseModal) {
+            this.pauseModal.classList.toggle('open', frozen);
+            if (this.isStopped) {
+                if (this.pauseModalEmoji) this.pauseModalEmoji.textContent = '⏹️';
+                if (this.pauseModalTitle) this.pauseModalTitle.textContent = 'Game Stopped';
+                if (this.pauseModalSub) this.pauseModalSub.textContent = 'Puzzle session and Auto Mode stopped cleanly.';
+                if (this.resumeModalBtn) this.resumeModalBtn.textContent = '▶️ Start New Puzzle';
+                if (this.stopModalBtn) this.stopModalBtn.style.display = 'none';
+            } else if (this.isPaused) {
+                if (this.pauseModalEmoji) this.pauseModalEmoji.textContent = '⏸️';
+                if (this.pauseModalTitle) this.pauseModalTitle.textContent = 'Game Paused';
+                if (this.pauseModalSub) this.pauseModalSub.textContent = 'Timer & Auto Mode frozen — resume right where you left off!';
+                if (this.resumeModalBtn) this.resumeModalBtn.textContent = '▶️ Resume Game';
+                if (this.stopModalBtn) this.stopModalBtn.style.display = '';
+            }
+        }
+    }
+
+    // =========================================================================
+    // AUTO-PLAY AI (Full Showcase Director: Themes, Modes, Shapes, Stars & Powers!)
+    // =========================================================================
+
+    resetAutoDirectorTimers(quickStart = false) {
+        this.autoThemeTimerMs = quickStart ? 9000 : 18000;
+        this.autoShapeTimerMs = quickStart ? 13000 : 24000;
+        this.autoHintTimerMs = quickStart ? 7000 : 12000;
+        this.autoExtraPegTimerMs = quickStart ? 16000 : 26000;
+    }
+
+    syncPictureToolbarButtons(selector) {
+        document.querySelectorAll('.pic-round-btn, .pic-solo-btn').forEach(b => b.classList.remove('active'));
+        const activeBtn = document.querySelector(selector);
+        if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    advanceAutoShowcase() {
+        this.closeAllModals();
+        this.cycleTheme();
+        if (Math.random() < 0.6) this.toggleShape();
+
+        const playlist = [
+            { kind: 'color_campaign' },
+            { kind: 'picture_solo' },
+            { kind: 'picture_match', match: '4' },
+            { kind: 'color_photo' },
+            { kind: 'picture_match', match: 'duel' },
+            { kind: 'color_custom' },
+            { kind: 'picture_match', match: '6' },
+            { kind: 'color_campaign' },
+            { kind: 'picture_solo' },
+            { kind: 'picture_match', match: '8' }
+        ];
+        const entry = playlist[this.autoShowcaseIndex % playlist.length];
+        this.autoShowcaseIndex++;
+        this.resetAutoDirectorTimers(false);
+
+        if (entry.kind === 'picture_match') {
+            if (this.gameMode !== 'picture') this.switchMode('picture');
+            this.syncPictureToolbarButtons(`.pic-round-btn[data-match="${entry.match}"]`);
+            this.setPictureMatch(entry.match, true);
+        } else if (entry.kind === 'picture_solo') {
+            const stars = Object.keys(PLAYERS_DATA);
+            const starId = stars[this.autoSoloStarIndex % stars.length];
+            this.autoSoloStarIndex++;
+            if (this.gameMode !== 'picture') this.switchMode('picture');
+            this.syncPictureToolbarButtons(`.pic-solo-btn[data-solo="${starId}"]`);
+            this.setPictureSolo(starId, true);
+        } else if (entry.kind === 'color_photo') {
+            if (this.gameMode !== 'color') this.switchMode('color');
+            this.loadPhotoChallenge();
+        } else if (entry.kind === 'color_custom') {
+            if (this.gameMode !== 'color') this.switchMode('color');
+            const colorCount = 3 + (this.autoShowcaseIndex % 3); // 3..5 colors
+            const capacity = 4 + (this.autoShowcaseIndex % 3);   // 4..6 height
+            const puzzle = LevelGenerator.generate(colorCount, capacity, 2, 36);
+            this.capacity = puzzle.capacity;
+            this.parMoves = Math.round(puzzle.colorCount * puzzle.capacity * 1.4);
+            this.rods = puzzle.rods;
+            this.isPhotoChallenge = false;
+            this.extraRodsAdded = 0;
+            this.resetGameRound(`🤖 Auto Custom Puzzle`, `${colorCount} Colors · ${capacity} Height`);
+        } else {
+            // Campaign color level rotation
+            const standardLevels = CAMPAIGN_LEVELS
+                .map((lvl, idx) => ({ lvl, idx }))
+                .filter((x) => !x.lvl.isPhotoSpecial);
+            const pick = standardLevels[this.autoColorLevelCursor % standardLevels.length];
+            this.autoColorLevelCursor++;
+            if (this.gameMode !== 'color') this.switchMode('color');
+            this.loadLevel(pick ? pick.idx : 0);
+        }
+    }
+
+    toggleAutoPlay(forceState) {
+        this.autoPlay = typeof forceState === 'boolean' ? forceState : !this.autoPlay;
+        this.autoColorQueue = [];
+        this.autoRecentStates = new Set();
+        this.autoLastMove = null;
+        try {
+            localStorage.setItem('color_puzzle_autoplay', String(this.autoPlay));
+        } catch (e) {}
+
+        this.updateAutoPlayUI();
+        sounds.playClick();
+
+        if (this.autoPlay) {
+            if (this.isStopped) this.restartCurrentLevel();
+            else if (this.isPaused) this.resumeGame();
+            this.resetAutoDirectorTimers(true);
+            this.startAutoPlayTicker();
+        } else {
+            this.stopAutoPlayTicker();
+        }
+    }
+
+    updateAutoPlayUI() {
+        if (this.autoPlayBtn) {
+            this.autoPlayBtn.classList.toggle('active', this.autoPlay);
+            if (this.autoPlayBtnLabel) {
+                this.autoPlayBtnLabel.textContent = this.autoPlay ? 'Auto: ON' : 'Auto Play';
+            }
+        }
+        if (this.floatingAutoBtn) {
+            this.floatingAutoBtn.classList.toggle('active', this.autoPlay);
+            this.floatingAutoBtn.textContent = this.autoPlay ? '🤖 Auto: ON' : '🤖 Auto: OFF';
+        }
+    }
+
+    startAutoPlayTicker() {
+        this.stopAutoPlayTicker();
+        this.autoPlayInterval = new BackgroundRuntime.Interval(() => {
+            this.stepAutoPlay(420);
+        }, 420);
+        this.autoPlayInterval.start();
+    }
+
+    stopAutoPlayTicker() {
+        if (this.autoPlayInterval) {
+            this.autoPlayInterval.stop();
+            this.autoPlayInterval = null;
+        }
+    }
+
+    stepAutoPlay(stepMs) {
+        if (!this.autoPlay || this.isAnimating || this.isPaused || this.isStopped || !this.rods || this.rods.length === 0) return;
+
+        // Auto-advance to the next theme, shape, game mode, or superstar after victory celebration
+        if (this.isWon) {
+            this.autoVictoryTimer -= stepMs;
+            if (this.autoVictoryTimer <= 0) {
+                this.advanceAutoShowcase();
+            }
+            return;
+        }
+
+        // Mid-puzzle Auto-Director: cycle themes, bead shape (Round ↔ Square), and +1 Extra Peg power!
+        this.autoThemeTimerMs -= stepMs;
+        if (this.autoThemeTimerMs <= 0) {
+            this.autoThemeTimerMs = 18000 + Math.random() * 6000;
+            this.cycleTheme();
+        }
+
+        this.autoShapeTimerMs -= stepMs;
+        if (this.autoShapeTimerMs <= 0) {
+            this.autoShapeTimerMs = 22000 + Math.random() * 8000;
+            this.toggleShape();
+        }
+
+        this.autoExtraPegTimerMs -= stepMs;
+        if (this.autoExtraPegTimerMs <= 0) {
+            this.autoExtraPegTimerMs = 26000 + Math.random() * 8000;
+            if (this.extraRodsAdded === 0 && (this.capacity >= 6 || this.moves >= 18)) {
+                this.addExtraRod();
+                this.autoColorQueue = [];
+            }
+        }
+
+        // Release any manual selection before executing AI move
+        if (this.selectedRod !== null) {
+            this.selectedRod = null;
+            this.renderStand();
+        }
+
+        const move = this.gameMode === 'picture'
+            ? this.computePictureAutoMove()
+            : this.computeColorAutoMove();
+
+        // Periodically flash Hint highlight on the move the AI is about to execute
+        this.autoHintTimerMs -= stepMs;
+        if (move && this.autoHintTimerMs <= 0) {
+            this.autoHintTimerMs = 12000 + Math.random() * 5000;
+            this.clearHints();
+            const srcCol = this.getPegColumnEl(move.from);
+            const tgtCol = this.getPegColumnEl(move.to);
+            if (srcCol) srcCol.classList.add('hint-source');
+            if (tgtCol) tgtCol.classList.add('hint-target');
+            setTimeout(() => this.clearHints(), 900);
+        }
+
+        if (move && this.isValidMove(move.from, move.to)) {
+            this.autoLastMove = move;
+            this.executeMove(move.from, move.to);
+        } else if (this.extraRodsAdded < 2) {
+            this.addExtraRod();
+            this.autoColorQueue = [];
+            this.autoRecentStates.clear();
+        } else {
+            this.advanceAutoShowcase();
+        }
+    }
+
+    getPicturePrefixLen(rod, playerId) {
+        let k = 0;
+        while (k < rod.length && k < this.capacity) {
+            const item = rod[k];
+            const expectedSlice = this.capacity - k;
+            if (item && item.playerId === playerId && item.sliceNum === expectedSlice) {
+                k++;
+            } else {
+                break;
+            }
+        }
+        return k;
+    }
+
+    computePictureAutoMove() {
+        const solvedRods = new Set();
+        const solvedPlayers = new Set();
+
+        for (let r = 0; r < this.rods.length; r++) {
+            for (const pId of this.activePicturePlayers) {
+                if (this.isPictureRodSolvedForPlayer(this.rods[r], pId)) {
+                    solvedRods.add(r);
+                    solvedPlayers.add(pId);
+                    break;
+                }
+            }
+        }
+
+        const targetPlayer = this.activePicturePlayers.find(pId => !solvedPlayers.has(pId));
+        if (!targetPlayer) return null;
+        if (this.currentRefPlayer !== targetPlayer) {
+            this.showPlayerReference(targetPlayer);
+        }
+
+        // Pick best target build rod: longest valid bottom prefix for targetPlayer, or an empty rod
+        let buildRod = -1;
+        let bestPrefix = -1;
+        let bestJunk = Infinity;
+
+        for (let r = 0; r < this.rods.length; r++) {
+            if (solvedRods.has(r)) continue;
+            const prefix = this.getPicturePrefixLen(this.rods[r], targetPlayer);
+            const junk = this.rods[r].length - prefix;
+            if (prefix > 0 && (prefix > bestPrefix || (prefix === bestPrefix && junk < bestJunk))) {
+                bestPrefix = prefix;
+                bestJunk = junk;
+                buildRod = r;
+            }
+        }
+
+        if (buildRod === -1) {
+            for (let r = 0; r < this.rods.length; r++) {
+                if (!solvedRods.has(r) && this.rods[r].length === 0) {
+                    buildRod = r;
+                    bestPrefix = 0;
+                    break;
+                }
+            }
+        }
+
+        if (buildRod === -1) {
+            // Fallback: pick shortest non-solved rod
+            let minLen = Infinity;
+            for (let r = 0; r < this.rods.length; r++) {
+                if (!solvedRods.has(r) && this.rods[r].length < minLen) {
+                    minLen = this.rods[r].length;
+                    buildRod = r;
+                    bestPrefix = this.getPicturePrefixLen(this.rods[r], targetPlayer);
+                }
+            }
+        }
+        if (buildRod === -1) return null;
+
+        const pickDumpRod = (excludeA, excludeB) => {
+            let bestDest = -1;
+            let bestScore = -Infinity;
+            for (let r = 0; r < this.rods.length; r++) {
+                if (r === excludeA || r === excludeB || solvedRods.has(r)) continue;
+                if (this.rods[r].length >= this.capacity) continue;
+                const freeSlots = this.capacity - this.rods[r].length;
+                // Prefer rods with plenty of room; slight preference to keep 1 empty spare if possible
+                const score = freeSlots * 10 + (this.rods[r].length === 0 ? -4 : 6);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestDest = r;
+                }
+            }
+            return bestDest;
+        };
+
+        // Step A: Clear any non-matching slices sitting above the valid prefix on buildRod
+        if (this.rods[buildRod].length > bestPrefix) {
+            const dest = pickDumpRod(buildRod, -1);
+            if (dest !== -1) return { from: buildRod, to: dest };
+        }
+
+        // Step B: Find the exact next slice needed for targetPlayer
+        const wantSlice = this.capacity - bestPrefix;
+        let srcRod = -1;
+        let srcIdx = -1;
+
+        for (let r = 0; r < this.rods.length; r++) {
+            if (r === buildRod || solvedRods.has(r)) continue;
+            for (let idx = this.rods[r].length - 1; idx >= 0; idx--) {
+                const it = this.rods[r][idx];
+                if (it && it.playerId === targetPlayer && it.sliceNum === wantSlice) {
+                    srcRod = r;
+                    srcIdx = idx;
+                    break;
+                }
+            }
+            if (srcRod !== -1) break;
+        }
+
+        if (srcRod === -1) return null;
+
+        // If desired slice is on top of srcRod, place it directly onto buildRod!
+        if (srcIdx === this.rods[srcRod].length - 1) {
+            return { from: srcRod, to: buildRod };
+        }
+
+        // Otherwise uncover it by moving the top slice of srcRod to another free rod
+        const dest = pickDumpRod(srcRod, buildRod);
+        if (dest !== -1) return { from: srcRod, to: dest };
+        return null;
+    }
+
+    computeColorAutoMove() {
+        // 1. Reuse cached optimal BFS plan if still valid
+        while (this.autoColorQueue.length > 0) {
+            const next = this.autoColorQueue.shift();
+            if (this.isValidMove(next.from, next.to)) {
+                return next;
+            }
+        }
+
+        // 2. Compute BFS solution via BeadSortSolver
+        const solution = BeadSortSolver.solve(this.rods, this.capacity, 8000);
+        if (solution && solution.length > 0) {
+            this.autoColorQueue = solution.slice(1);
+            return solution[0];
+        }
+
+        // 3. Heuristic fallback for very deep 8-tall puzzles (e.g. Photo Replica)
+        this.autoRecentStates.add(BeadSortSolver.serializeState(this.rods));
+        if (this.autoRecentStates.size > 400) this.autoRecentStates.clear();
+
+        let bestMove = null;
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < this.rods.length; i++) {
+            const src = this.rods[i];
+            if (src.length === 0 || this.isColorRodSolved(src)) continue;
+            const srcColor = src[src.length - 1];
+            const srcMono = BeadSortSolver.isRodMonochromatic(src);
+
+            for (let j = 0; j < this.rods.length; j++) {
+                if (!this.isValidMove(i, j)) continue;
+                const dst = this.rods[j];
+                if (dst.length === 0 && srcMono) continue; // pointless move to empty rod
+
+                const sim = this.rods.map(r => [...r]);
+                sim[j].push(sim[i].pop());
+                const key = BeadSortSolver.serializeState(sim);
+
+                let score = 0;
+                if (this.autoRecentStates.has(key)) score -= 600;
+                if (this.autoLastMove && this.autoLastMove.from === j && this.autoLastMove.to === i) score -= 900;
+
+                if (dst.length > 0) {
+                    const dstMono = BeadSortSolver.isRodMonochromatic(dst);
+                    if (dstMono) {
+                        score += 180 + dst.length * 35;
+                        if (dst.length + 1 === this.capacity) score += 260;
+                    } else {
+                        score += 70;
+                    }
+                } else {
+                    score += 40;
+                }
+
+                // Reward freeing a mixed rod or uncovering a new color
+                if (!srcMono) score += 45;
+                if (src.length === 1) score += 30;
+                score += (Math.random() - 0.5) * 10;
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = { from: i, to: j };
+                }
+            }
+        }
+        return bestMove;
+    }
+
     restartCurrentLevel() {
         this.closeAllModals();
         if (this.gameMode === 'picture') {
@@ -1512,7 +2121,7 @@ class BeadPuzzleGame {
     }
 
     triggerHint() {
-        if (this.isWon || this.isAnimating) return;
+        if (this.isWon || this.isAnimating || this.isPaused || this.isStopped) return;
         this.clearHints();
 
         if (this.gameMode === 'picture') {
@@ -1657,6 +2266,7 @@ class BeadPuzzleGame {
         let draggedFrom = null;
 
         document.addEventListener('dragstart', (e) => {
+            if (this.isPaused || this.isStopped || this.isWon) { e.preventDefault(); return; }
             const beadEl = e.target.closest('.bead');
             if (!beadEl) return;
             const pegCol = beadEl.closest('.peg-column');
@@ -1671,6 +2281,7 @@ class BeadPuzzleGame {
         });
 
         document.addEventListener('drop', (e) => {
+            if (this.isPaused || this.isStopped || this.isWon) return;
             const pegCol = e.target.closest('.peg-column');
             if (!pegCol || draggedFrom === null) return;
             e.preventDefault();

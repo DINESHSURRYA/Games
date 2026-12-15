@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CHAT CHAOS TNT TOWER — Explosive Voxel Physics Arcade</title>
+    <meta name="description" content="Defend or demolish a voxel block tower as live chat rains TNT, Mega Nukes, Iron Anvils, Meteors, and Creepers! Built for YouTube Live & Shorts.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="overworld" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🧨</div>
+                <div class="brand-text">
+                    <h1>CHAT CHAOS <span class="brand-accent">TNT TOWER</span></h1>
+                    <p id="themeTagline">Live Chat TNT Rain on the Emerald Fortress!</p>
+                </div>
+            </div>
+
+            <!-- 3 Game Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="endless" title="Endless TNT Chaos — Hero rebuilds while chat rains explosives!">
+                    <span>🔥</span> Endless
+                </button>
+                <button class="mode-pill" data-mode="defense" title="90s Core Defense — Protect the Diamond Core for 90 seconds!">
+                    <span>🛡️</span> Defense 90s
+                </button>
+                <button class="mode-pill" data-mode="demolition" title="Mega Fortress Demolition — Obliterate giant 120+ block TNT castles!">
+                    <span>💥</span> Demolition
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Biomes, Modes, Hero Powers & Live Chat Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Play</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Voxel Biome [T]">
+                    <span class="btn-ico" id="themeBtnIcon">🌿</span>
+                    <span class="btn-lbl" id="themeBtnName">Overworld</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Game [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Game & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Round [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Block Material Catalog + Tactical Hero Powers -->
+            <aside class="side-panel left-panel">
+                <!-- Voxel Block Catalog -->
+                <section class="glass-card catalog-card">
+                    <div class="card-head">
+                        <h3>Voxel Blocks</h3>
+                        <span class="pill-mini" id="towerBlocksPill">Blocks: 0</span>
+                    </div>
+                    <div class="block-grid" id="blockCatalogGrid">
+                        <!-- Populated dynamically from BLOCK_CATALOG -->
+                    </div>
+                </section>
+
+                <!-- Tactical Hero Powers [Q / W / E] -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>Hero Powers</h3>
+                        <span class="pill-mini accent">Auto-Refills!</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerRebuildBtn" data-power="rebuild" title="Instant Mega Rebuild (or TNT Overcharge in Demolition) [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">🛠️</span>
+                                <div class="power-info">
+                                    <strong id="rebuildBtnTitle">Mega Rebuild</strong>
+                                    <small>Restore tower &amp; heal <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="rebuildCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerShieldBtn" data-power="shield" title="Obsidian Dome Shield around the Diamond Core for 8s [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">🛡️</span>
+                                <div class="power-info">
+                                    <strong>Obsidian Dome</strong>
+                                    <small>8s Core shield <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="shieldCount">2</span>
+                        </button>
+
+                        <button class="power-btn" id="powerFreezeBtn" data-power="freeze" title="Freeze all falling TNT, Nukes & Hazards for 5s [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">❄️</span>
+                                <div class="power-info">
+                                    <strong>Freeze Hazards</strong>
+                                    <small>Ice lock 5s <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="freezeCount">2</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: HUD Strip + Core/Demolition Gauge + Voxel Physics Canvas -->
+            <section class="arena-column">
+                <!-- Compact HUD Row -->
+                <div class="hud-strip">
+                    <div class="hud-box score-box">
+                        <span class="hud-label">SCORE</span>
+                        <span class="hud-value" id="scoreValue">0</span>
+                    </div>
+
+                    <div class="hud-box timer-box">
+                        <span class="hud-label" id="timerLabel">SURVIVAL</span>
+                        <span class="hud-value cyan" id="timerValue">0:00</span>
+                    </div>
+
+                    <div class="hud-box best-box">
+                        <span class="hud-label">BEST</span>
+                        <span class="hud-value gold" id="bestScoreValue">0</span>
+                    </div>
+                </div>
+
+                <!-- Diamond Core Health / Demolition Progress Bar -->
+                <div class="status-bar-wrap" id="statusBarWrap">
+                    <div class="status-meta">
+                        <span class="status-title" id="statusBarTitle">💎 DIAMOND CORE HP: 100%</span>
+                        <span class="status-sub" id="statusBarSub">Click canvas to drop live TNT!</span>
+                    </div>
+                    <div class="status-track">
+                        <div class="status-fill" id="statusBarFill" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <!-- Voxel Tower Canvas Frame -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Danger / Wave Pill Overlay -->
+                    <div class="danger-pill hidden" id="dangerPill">
+                        ⚠️ CORE CRITICAL!
+                    </div>
+
+                    <div class="wave-badge" id="waveBadge">
+                        🔥 WAVE 1
+                    </div>
+
+                    <!-- Minimal Floating HUD & Exit (Visible Only in Solo Full Game Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>SCORE <b id="soloScoreVal">0</b></span>
+                        <span>•</span>
+                        <span id="soloCoreText">CORE <b id="soloCoreVal">100%</b></span>
+                        <span>•</span>
+                        <span>TIME <b id="soloTimeVal">0:00</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Full Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Round [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn" data-solo-mode="endless">🔥 Endless</button>
+                        <button class="solo-dock-btn" data-solo-mode="defense">🛡️ Defense</button>
+                        <button class="solo-dock-btn" data-solo-mode="demolition">💥 Demo</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-power="rebuild" title="Mega Rebuild [Q]">🛠️ Rebuild</button>
+                        <button class="solo-dock-btn" data-power="shield" title="Obsidian Dome [W]">🛡️ Shield</button>
+                        <button class="solo-dock-btn" data-power="freeze" title="Freeze Hazards [E]">❄️ Freeze</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-chaos="tnt" title="Drop 5x TNT [1]">🧨 !tnt</button>
+                        <button class="solo-dock-btn" data-chaos="nuke" title="Mega Nuke [2]">☢️ !nuke</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Biome [T]">🌿 Biome</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">GAME PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Take a breather — resume right where you left off!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Game Over / Victory Summary Modal Overlay -->
+                    <div class="overlay-screen hidden" id="gameOverOverlay">
+                        <div class="overlay-card">
+                            <div class="overlay-badge" id="gameOverEmoji">💥</div>
+                            <h2 id="gameOverTitle">CORE SHATTERED!</h2>
+                            <p class="overlay-sub" id="gameOverSubtitle">Chat chaos overwhelmed the fortress!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>ROUND SCORE</span>
+                                    <strong id="finalScoreVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BLOCKS BLOWN</span>
+                                    <strong class="gold" id="finalBlocksVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>TNTS DETONATED</span>
+                                    <strong class="pink" id="finalTntVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>MAX CHAIN</span>
+                                    <strong class="cyan" id="finalChainVal">1x</strong>
+                                </div>
+                            </div>
+
+                            <div class="new-record-ribbon hidden" id="newRecordRibbon">
+                                🏆 NEW RECORD ACHIEVED! 🏆
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                🧨 NEXT ROUND <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power & Chaos Bar (shown in 9:16 Shorts Mode!) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="rebuild">🛠️ Build <b id="sqRebuild">3</b></button>
+                    <button class="sq-btn" data-power="shield">🛡️ Dome <b id="sqShield">2</b></button>
+                    <button class="sq-btn" data-power="freeze">❄️ Ice <b id="sqFreeze">2</b></button>
+                    <button class="sq-btn sq-tnt" data-chaos="tnt">🧨 !tnt</button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🌿 Biome</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: All-Time Stats, Interactive Viewer Chaos Deck & Simulated Live Chat Feed -->
+            <aside class="side-panel right-panel">
+                <!-- Persistent Career Telemetry -->
+                <section class="glass-card stats-card">
+                    <div class="card-head">
+                        <h3>Chaos Telemetry</h3>
+                        <span class="pill-mini" id="chainPeakPill">Max 1x</span>
+                    </div>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <span class="tele-lbl">Blocks Blown</span>
+                            <strong id="statBlocksBlown">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">TNTs Detonated</span>
+                            <strong id="statTntsDetonated" class="pink">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Best Survival</span>
+                            <strong id="statBestSurvival" class="cyan">0s</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Castles Cleared</span>
+                            <strong id="statCastlesCleared" class="gold">0</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Interactive Viewer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Viewer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger chat attacks with keys <kbd>1</kbd>–<kbd>5</kbd> or click anywhere on the tower to drop TNT!</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="tnt" title="Drop 5× TNT Pack (!tnt) [1]">
+                            <span>🧨 !tnt</span> <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-nuke" data-chaos="nuke" title="Drop Mega Nuke Block (!nuke) [2]">
+                            <span>☢️ !nuke</span> <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="anvil" title="Iron Anvil Rain (!anvil) [3]">
+                            <span>🔨 !anvil</span> <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="meteor" title="Blazing Meteors (!meteor) [4]">
+                            <span>☄️ !meteor</span> <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="creeper" title="Creeper Swarm (!creeper) [5]">
+                            <span>👾 !creeper Swarm</span> <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Simulated Live Chat Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>💬 Live Viewer Chat</h3>
+                        <span class="pill-mini live-dot" id="viewerCountPill">1.4K</span>
+                    </div>
+                    <ul class="live-chat-feed" id="liveChatFeed">
+                        <li class="chat-item">
+                            <span class="chat-user" style="color:#38bdf8">PixelSteve</span>
+                            <span class="chat-msg">Click the tower or press 1-5 to rain TNT! 🧨</span>
+                        </li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Click Canvas</strong> Drop Live TNT</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chat Chaos</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Hero Powers</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd> Full Game</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> Cycle View</span>
+            <span><kbd>T</kbd> Biome</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/themes.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

@@ -9,7 +9,7 @@ class TurboTrafficGame {
         // Persistent preferences
         this.worldId = 'tokyo';
         this.mode = 'endless'; // 'endless' | 'twoway' | 'police'
-        this.layout = 'studio'; // 'studio' | 'shorts'
+        this.layout = 'studio'; // 'studio' | 'wide16x9' | 'solo' | 'shorts'
         this.muted = false;
         this.selectedClass = 'car'; // 'car' | 'bike'
         this.selectedCarId = 'apex_gt';
@@ -19,6 +19,8 @@ class TurboTrafficGame {
 
         // Live Race State
         this.state = 'start'; // 'start' | 'playing' | 'gameover'
+        this.isPaused = false;
+        this.isStopped = false;
         this.playerX = ARENA_W / 2;
         this.playerVx = 0;
         this.leanAngle = 0;
@@ -54,6 +56,22 @@ class TurboTrafficGame {
         this.touchNitro = false;
         this.touchWheelie = false;
 
+        // Auto-Play AI State & Full Showcase Auto-Director
+        this.autoPlay = false;
+        this.autoTargetX = ARENA_W / 2;
+        this.autoRestartTimer = 0;
+        this.autoNitroLatch = false;
+        this.autoSideBiasTimer = 0;
+        this.autoSideBias = 1; // alternates left/right side exploration naturally
+        this.autoWorldTimer = 18;
+        this.autoModeTimer = 42;
+        this.autoVehicleTimer = 15;
+        this.autoPowerTimer = 12;
+        this.autoChaosTimer = 13;
+        this.autoVehicleCycle = 0;
+        this.autoPowerCycle = 0;
+        this.autoChaosCycle = 0;
+
         this.lastTs = 0;
 
         this.loadStorage();
@@ -61,11 +79,17 @@ class TurboTrafficGame {
         this.bindEvents();
         this.applyWorld(this.worldId, false);
         this.applyLayout(this.layout, false);
+        this.updateAutoPlayUI();
         this.updateMuteUI();
         this.renderGarage();
         this.syncHUD();
 
-        requestAnimationFrame((ts) => this.loop(ts));
+        this.bgLoop = new BackgroundRuntime.Loop(
+            (dt) => this.update(dt),
+            () => this.renderFrame(),
+            { fps: 60, maxStepDt: 0.05, substepDt: 1 / 60, maxCatchup: 1.25 }
+        );
+        this.bgLoop.start();
     }
 
     get vehicle() {
@@ -78,12 +102,13 @@ class TurboTrafficGame {
             if (raw) {
                 const d = JSON.parse(raw);
                 if (d.worldId && WORLDS[d.worldId]) this.worldId = d.worldId;
-                if (d.layout === 'studio' || d.layout === 'shorts') this.layout = d.layout;
+                if (d.layout === 'studio' || d.layout === 'shorts' || d.layout === 'wide16x9' || d.layout === 'solo') this.layout = d.layout;
                 if (typeof d.muted === 'boolean') { this.muted = d.muted; sound.setMuted(this.muted); }
                 if (d.selectedClass === 'car' || d.selectedClass === 'bike') this.selectedClass = d.selectedClass;
                 if (d.selectedCarId && VEHICLES[d.selectedCarId]) this.selectedCarId = d.selectedCarId;
                 if (d.selectedBikeId && VEHICLES[d.selectedBikeId]) this.selectedBikeId = d.selectedBikeId;
                 if (d.bestScores) this.bestScores = { ...this.bestScores, ...d.bestScores };
+                if (typeof d.autoPlay === 'boolean') this.autoPlay = d.autoPlay;
                 if (typeof d.totalCoinsBanked === 'number') this.totalCoinsBanked = d.totalCoinsBanked;
             }
         } catch (e) { /* ignore */ }
@@ -99,6 +124,7 @@ class TurboTrafficGame {
                 selectedCarId: this.selectedCarId,
                 selectedBikeId: this.selectedBikeId,
                 bestScores: this.bestScores,
+                autoPlay: this.autoPlay,
                 totalCoinsBanked: this.totalCoinsBanked
             }));
         } catch (e) { /* ignore */ }
@@ -110,6 +136,30 @@ class TurboTrafficGame {
             worldTagline: document.getElementById('worldTagline'),
             worldBtnIcon: document.getElementById('worldBtnIcon'),
             worldBtnName: document.getElementById('worldBtnName'),
+            autoPlayBtn: document.getElementById('autoPlayBtn'),
+            autoBtnLabel: document.getElementById('autoBtnLabel'),
+            soloAutoBtn: document.getElementById('soloAutoBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            pauseBtnIcon: document.getElementById('pauseBtnIcon'),
+            pauseBtnLabel: document.getElementById('pauseBtnLabel'),
+            stopBtn: document.getElementById('stopBtn'),
+            soloPauseBtn: document.getElementById('soloPauseBtn'),
+            soloStopBtn: document.getElementById('soloStopBtn'),
+            pauseOverlay: document.getElementById('pauseOverlay'),
+            pauseOverlayEmoji: document.getElementById('pauseOverlayEmoji'),
+            pauseOverlayTitle: document.getElementById('pauseOverlayTitle'),
+            pauseOverlaySub: document.getElementById('pauseOverlaySub'),
+            resumeOverlayBtn: document.getElementById('resumeOverlayBtn'),
+            restartOverlayBtn: document.getElementById('restartOverlayBtn'),
+            stopOverlayBtn: document.getElementById('stopOverlayBtn'),
+            soloToggleBtn: document.getElementById('soloToggleBtn'),
+            soloBtnLabel: document.getElementById('soloBtnLabel'),
+            soloExitBtn: document.getElementById('soloExitBtn'),
+            soloSpeedVal: document.getElementById('soloSpeedVal'),
+            soloScoreVal: document.getElementById('soloScoreVal'),
+            soloNitroVal: document.getElementById('soloNitroVal'),
+            wideToggleBtn: document.getElementById('wideToggleBtn'),
+            wideBtnLabel: document.getElementById('wideBtnLabel'),
             shortsToggleBtn: document.getElementById('shortsToggleBtn'),
             shortsBtnLabel: document.getElementById('shortsBtnLabel'),
             muteBtn: document.getElementById('muteBtn'),
@@ -188,6 +238,7 @@ class TurboTrafficGame {
                 sound.unlock();
                 this.mode = btn.dataset.mode;
                 document.querySelectorAll('.mode-pill').forEach((p) => p.classList.toggle('active', p.dataset.mode === this.mode));
+                document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
                 if (this.state === 'playing' || this.state === 'gameover') this.startRace();
                 else this.syncHUD();
             });
@@ -213,7 +264,33 @@ class TurboTrafficGame {
         document.getElementById('touchSwapBtn').addEventListener('click', () => this.morphSwapLive());
 
         // Header tools
-        this.el.shortsToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true));
+        this.el.autoPlayBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.soloAutoBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.pauseBtn.addEventListener('click', () => { sound.unlock(); this.togglePause(); });
+        this.el.soloPauseBtn.addEventListener('click', () => { sound.unlock(); this.togglePause(); });
+        this.el.stopBtn.addEventListener('click', () => { sound.unlock(); this.stopGame(); });
+        this.el.soloStopBtn.addEventListener('click', () => { sound.unlock(); this.stopGame(); });
+        this.el.resumeOverlayBtn.addEventListener('click', () => { sound.unlock(); this.resumeGame(); });
+        this.el.restartOverlayBtn.addEventListener('click', () => { sound.unlock(); this.restartGame(); });
+        this.el.stopOverlayBtn.addEventListener('click', () => { sound.unlock(); this.stopGame(); });
+        this.el.soloToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true));
+        this.el.soloExitBtn.addEventListener('click', () => this.applyLayout('studio', true));
+        document.getElementById('soloRestartBtn').addEventListener('click', () => { sound.unlock(); this.startRace(); });
+        document.getElementById('soloFsBtn').addEventListener('click', () => this.toggleFullscreen());
+        document.getElementById('soloSwapBtn').addEventListener('click', () => this.morphSwapLive());
+        document.getElementById('soloWorldBtn').addEventListener('click', () => this.cycleWorld());
+        document.querySelectorAll('[data-solo-mode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                sound.unlock();
+                this.mode = btn.dataset.soloMode;
+                document.querySelectorAll('.mode-pill').forEach((p) => p.classList.toggle('active', p.dataset.mode === this.mode));
+                document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
+                if (this.state === 'playing' || this.state === 'gameover') this.startRace();
+                else this.syncHUD();
+            });
+        });
+        this.el.wideToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true));
+        this.el.shortsToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'shorts' ? 'studio' : 'shorts', true));
         document.getElementById('worldCycleBtn').addEventListener('click', () => this.cycleWorld());
         this.el.muteBtn.addEventListener('click', () => this.toggleMute());
         document.getElementById('restartTopBtn').addEventListener('click', () => { sound.unlock(); this.startRace(); });
@@ -247,14 +324,24 @@ class TurboTrafficGame {
                 case 'ArrowDown': case 'KeyS': this.keys.down = true; break;
                 case 'Space': case 'ShiftLeft': case 'ShiftRight':
                     e.preventDefault();
-                    if (this.state !== 'playing') { if (!e.repeat) this.startRace(); }
+                    if (this.isPaused || this.isStopped) { if (!e.repeat) this.resumeGame(); }
+                    else if (this.state !== 'playing') { if (!e.repeat) this.startRace(); }
                     else this.keys.nitro = true;
                     break;
+                case 'KeyK': if (!e.repeat) this.togglePause(); break;
+                case 'Backspace': e.preventDefault(); if (!e.repeat) this.stopGame(); break;
                 case 'KeyX': if (!e.repeat) this.morphSwapLive(); break;
                 case 'KeyQ': if (!e.repeat) this.usePower('emp'); break;
                 case 'KeyE': if (!e.repeat) this.usePower('slowmo'); break;
                 case 'KeyR': if (!e.repeat) this.startRace(); break;
-                case 'KeyV': if (!e.repeat) this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true); break;
+                case 'KeyO': if (!e.repeat) this.toggleAutoPlay(); break;
+                case 'KeyP': if (!e.repeat) this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true); break;
+                case 'Escape':
+                    if (this.isPaused) this.resumeGame();
+                    else if (this.layout === 'solo') this.applyLayout('studio', true);
+                    break;
+                case 'KeyG': if (!e.repeat) this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true); break;
+                case 'KeyV': if (!e.repeat) this.cycleLayout(); break;
                 case 'KeyT': if (!e.repeat) this.cycleWorld(); break;
                 case 'KeyM': if (!e.repeat) this.toggleMute(); break;
                 case 'KeyF': if (!e.repeat) this.toggleFullscreen(); break;
@@ -274,7 +361,21 @@ class TurboTrafficGame {
             if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.nitro = false;
         });
 
-        window.addEventListener('resize', () => this.renderer.resize());
+        window.addEventListener('blur', () => {
+            // Release held inputs on window switch so keys don't stick, while the race keeps running
+            this.keys.left = false;
+            this.keys.right = false;
+            this.keys.up = false;
+            this.keys.down = false;
+            this.keys.nitro = false;
+            this.pointerActive = false;
+            this.pointerSteerX = null;
+            this.touchNitro = false;
+            this.touchWheelie = false;
+        });
+
+        window.addEventListener('resize', () => this.syncViewportGeometry());
+        document.addEventListener('fullscreenchange', () => setTimeout(() => this.syncViewportGeometry(), 60));
     }
 
     setVehicleClass(vClass, allowLiveMorph) {
@@ -361,7 +462,9 @@ class TurboTrafficGame {
         this.renderer.clearFX();
 
         this.state = 'playing';
-        this.playerX = this.sim.laneCenter(2);
+        this.isPaused = false;
+        this.isStopped = false;
+        this.playerX = this.sim.laneCenter(Math.floor(LANE_COUNT / 2));
         this.playerVx = 0;
         this.leanAngle = 0;
         this.speedKmh = 165;
@@ -388,6 +491,8 @@ class TurboTrafficGame {
 
         this.el.startOverlay.classList.add('hidden');
         this.el.gameOverOverlay.classList.add('hidden');
+        this.el.pauseOverlay.classList.add('hidden');
+        this.updatePauseStopUI();
         this.el.comboPill.classList.add('hidden');
         this.el.wrongWayPill.classList.add('hidden');
         this.el.wheeliePill.classList.add('hidden');
@@ -406,7 +511,7 @@ class TurboTrafficGame {
     // TACTICAL POWERS [Q/E] & STREAMER CHAOS DECK [1-5]
     // =========================================================================
     usePower(type) {
-        if (this.state !== 'playing') return;
+        if (this.state !== 'playing' || this.isPaused || this.isStopped) return;
         if ((this.powers[type] || 0) <= 0) {
             this.renderer.spawnFloatingText(ARENA_W / 2, 240, 'Refills every 1.0 km!', '#94a3b8', 0.9);
             return;
@@ -440,7 +545,7 @@ class TurboTrafficGame {
     }
 
     triggerChaos(type) {
-        if (this.state !== 'playing') return;
+        if (this.state !== 'playing' || this.isPaused || this.isStopped) return;
         if (type === 'police') {
             sound.playSirenBlip();
             this.sim.spawnTrafficVehicle(this.mode, this.speedKmh, 'police');
@@ -471,15 +576,9 @@ class TurboTrafficGame {
     }
 
     // =========================================================================
-    // MAIN GAME LOOP
+    // MAIN GAME LOOP (Background-Safe Dual-Clock)
     // =========================================================================
-    loop(ts) {
-        if (!this.lastTs) this.lastTs = ts;
-        const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
-        this.lastTs = ts;
-
-        this.update(rawDt);
-
+    renderFrame() {
         this.renderer.render({
             worldId: this.worldId,
             mode: this.mode,
@@ -498,11 +597,13 @@ class TurboTrafficGame {
             magnetTimer: this.magnetTimer,
             slowMoTimer: this.slowMoTimer
         });
-
-        requestAnimationFrame((next) => this.loop(next));
     }
 
     update(rawDt) {
+        if (this.isPaused || this.isStopped) {
+            sound.updateEngine(0, false, false, false);
+            return;
+        }
         if (this.state !== 'playing') {
             // Subtle idle showcase road scroll behind Start/Game Over screen
             this.sim.roadScroll = (this.sim.roadScroll + 160 * rawDt) % 100;
@@ -512,7 +613,30 @@ class TurboTrafficGame {
             }
             this.renderer.updateFX(rawDt, { running: false });
             sound.updateEngine(0, false, false, false);
+
+            // Auto-Play automatically launches from Start or rematches with new mode/world/ride after Game Over
+            if (this.autoPlay) {
+                this.autoRestartTimer -= rawDt;
+                if (this.autoRestartTimer <= 0) {
+                    if (this.state === 'gameover') {
+                        const modes = ['endless', 'twoway', 'police'];
+                        const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+                        this.cycleWorld();
+                        this.cycleAutoVehicle(false);
+                        this.setHighwayModeLive(nextMode, true);
+                        this.resetAutoDirectorTimers(false);
+                    } else {
+                        this.resetAutoDirectorTimers(true);
+                        this.startRace();
+                    }
+                }
+            }
             return;
+        }
+
+        // Full Showcase Auto-Director (Worlds, Modes, Vehicles, Powers & Chaos)
+        if (this.autoPlay) {
+            this.stepAutoDirector(rawDt);
         }
 
         // Bullet Time slows traffic/world dt to 0.45x while keeping steering snappy!
@@ -523,8 +647,15 @@ class TurboTrafficGame {
         const simDt = this.slowMoTimer > 0 ? rawDt * 0.45 : rawDt;
         const v = this.vehicle;
 
+        // Auto-Play AI decision (manual inputs always take priority if pressed)
+        const manualControl = this.keys.left || this.keys.right || this.keys.up || this.keys.down || this.keys.nitro || this.pointerActive || this.touchNitro || this.touchWheelie;
+        let aiDecision = null;
+        if (this.autoPlay && !manualControl) {
+            aiDecision = this.computeAutoPlay(rawDt, v);
+        }
+
         // 1. Nitro Overdrive & Bike Wheelie
-        const wantsNitro = (this.keys.nitro || this.touchNitro) && this.nitro > 4;
+        const wantsNitro = (this.keys.nitro || this.touchNitro || (aiDecision && aiDecision.nitro)) && this.nitro > 4;
         if (wantsNitro && !this.nitroActive && this.nitro > 14) {
             this.nitroActive = true;
             sound.playNitroStart();
@@ -538,7 +669,7 @@ class TurboTrafficGame {
             this.nitro = Math.min(100, this.nitro + 3.2 * v.nitroRate * rawDt);
         }
 
-        const wantsWheelie = v.type === 'bike' && (this.keys.up || this.touchWheelie) && this.speedKmh > 140;
+        const wantsWheelie = v.type === 'bike' && (this.keys.up || this.touchWheelie || (aiDecision && aiDecision.wheelie)) && this.speedKmh > 140;
         this.wheelieActive = wantsWheelie;
         if (this.wheelieActive) {
             this.nitro = Math.min(100, this.nitro + 5.5 * rawDt);
@@ -552,12 +683,14 @@ class TurboTrafficGame {
 
         // 2. Speed Curve (scales naturally with distance + throttle + Nitro!)
         const cruiseSpeed = Math.min(v.maxSpeed, 175 + this.distanceKm * 18);
+        const aiThrottle = aiDecision && aiDecision.throttle;
+        const aiBrake = aiDecision && aiDecision.brake;
         const targetSpeed = this.nitroActive ? v.nitroMax
-            : (this.keys.down ? 110 : (this.keys.up ? Math.min(v.maxSpeed + 28, cruiseSpeed + 48) : cruiseSpeed));
+            : ((this.keys.down || aiBrake) ? 110 : ((this.keys.up || aiThrottle) ? Math.min(v.maxSpeed + 28, cruiseSpeed + 48) : cruiseSpeed));
         this.speedKmh += (targetSpeed - this.speedKmh) * Math.min(1, rawDt * 4.5);
         this.topSpeedRun = Math.max(this.topSpeedRun, Math.round(this.speedKmh));
 
-        // 3. Smooth Steering (Keyboard OR Pointer/Touch)
+        // 3. Smooth Steering (Keyboard, Pointer/Touch, or Auto-Play AI)
         let steerInput = 0;
         if (this.keys.left) steerInput -= 1;
         if (this.keys.right) steerInput += 1;
@@ -565,9 +698,13 @@ class TurboTrafficGame {
         if (this.pointerActive && this.pointerSteerX !== null) {
             const diff = this.pointerSteerX - this.playerX;
             steerInput = Math.max(-1, Math.min(1, diff / 28));
+        } else if (aiDecision) {
+            const diff = aiDecision.targetX - this.playerX;
+            steerInput = Math.abs(diff) < 3 ? 0 : Math.max(-1, Math.min(1, diff / 24));
         }
 
-        const steerSpeed = v.handling * (this.wheelieActive ? 0.85 : 1.0);
+        const wideSteerBoost = Math.max(1, (ROAD_W / 348) * 0.72);
+        const steerSpeed = v.handling * wideSteerBoost * (this.wheelieActive ? 0.85 : 1.0);
         this.playerVx = steerInput * steerSpeed;
         this.playerX += this.playerVx * rawDt;
 
@@ -775,6 +912,366 @@ class TurboTrafficGame {
         this.el.wrongWayPill.classList.add('hidden');
         this.el.wheeliePill.classList.add('hidden');
         this.el.comboPill.classList.add('hidden');
+        this.autoRestartTimer = 2.2;
+    }
+
+    // =========================================================================
+    // PAUSE / RESUME / RESTART / STOP SESSION CONTROLS
+    // =========================================================================
+    pauseGame() {
+        if (this.state !== 'playing' || this.isPaused || this.isStopped) return;
+        this.isPaused = true;
+        this.keys.left = this.keys.right = this.keys.up = this.keys.down = this.keys.nitro = false;
+        this.pointerActive = false;
+        this.touchNitro = false;
+        this.touchWheelie = false;
+        sound.updateEngine(0, false, false, false);
+        this.updatePauseStopUI();
+        this.pushFeed('⏸️ Race Paused.');
+    }
+
+    resumeGame() {
+        if (this.isStopped || this.state !== 'playing') {
+            this.startRace();
+            return;
+        }
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this.updatePauseStopUI();
+        this.pushFeed('▶️ Race Resumed!');
+    }
+
+    togglePause() {
+        if (this.isStopped || this.state === 'start') {
+            this.resumeGame();
+            return;
+        }
+        if (this.state === 'gameover') return;
+        if (this.isPaused) this.resumeGame();
+        else this.pauseGame();
+    }
+
+    restartGame() {
+        this.startRace();
+    }
+
+    stopGame() {
+        if (this.autoPlay) {
+            this.toggleAutoPlay(false);
+        }
+        this.isPaused = false;
+        this.isStopped = true;
+        this.state = 'start';
+        this.nitroActive = false;
+        this.wheelieActive = false;
+        this.keys.left = this.keys.right = this.keys.up = this.keys.down = this.keys.nitro = false;
+        this.pointerActive = false;
+        this.touchNitro = false;
+        this.touchWheelie = false;
+        sound.updateEngine(0, false, false, false);
+        this.sim.reset();
+        this.renderer.clearFX();
+        this.el.startOverlay.classList.add('hidden');
+        this.el.gameOverOverlay.classList.add('hidden');
+        this.el.comboPill.classList.add('hidden');
+        this.el.wrongWayPill.classList.add('hidden');
+        this.el.wheeliePill.classList.add('hidden');
+        this.el.canvasFrame.classList.remove('nitro-glow', 'police-glow');
+        this.updatePauseStopUI();
+        this.pushFeed('⏹️ Race Stopped — click Play or Restart anytime.');
+    }
+
+    updatePauseStopUI() {
+        const frozen = this.isPaused || this.isStopped;
+        if (this.el.pauseBtn) {
+            this.el.pauseBtn.classList.toggle('active', frozen);
+            this.el.pauseBtnIcon.textContent = frozen ? '▶️' : '⏸️';
+            this.el.pauseBtnLabel.textContent = this.isStopped ? 'Play' : (this.isPaused ? 'Resume' : 'Pause');
+        }
+        if (this.el.soloPauseBtn) {
+            this.el.soloPauseBtn.classList.toggle('active', frozen);
+            this.el.soloPauseBtn.textContent = frozen ? '▶️' : '⏸️';
+            this.el.soloPauseBtn.title = this.isStopped ? 'Start New Race [K]' : (this.isPaused ? 'Resume [K]' : 'Pause [K]');
+        }
+        if (this.el.stopBtn) {
+            this.el.stopBtn.classList.toggle('active', this.isStopped);
+        }
+        if (this.el.pauseOverlay) {
+            this.el.pauseOverlay.classList.toggle('hidden', !frozen);
+            if (this.isStopped) {
+                this.el.pauseOverlayEmoji.textContent = '⏹️';
+                this.el.pauseOverlayTitle.textContent = 'RACE STOPPED';
+                this.el.pauseOverlaySub.textContent = 'Highway run and Auto Mode stopped cleanly.';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ START NEW RACE <kbd>Space</kbd>';
+                this.el.stopOverlayBtn.style.display = 'none';
+            } else if (this.isPaused) {
+                this.el.pauseOverlayEmoji.textContent = '⏸️';
+                this.el.pauseOverlayTitle.textContent = 'RACE PAUSED';
+                this.el.pauseOverlaySub.textContent = 'Engine idling — hit Resume to get back on the highway!';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ RESUME RACE <kbd>K</kbd>';
+                this.el.stopOverlayBtn.style.display = '';
+            }
+        }
+    }
+
+    // =========================================================================
+    // AUTO-PLAY AI (Full Showcase Director: Worlds, Modes, Rides, Powers & Chaos!)
+    // =========================================================================
+    resetAutoDirectorTimers(quickStart = false) {
+        this.autoWorldTimer = quickStart ? 11 : 20 + Math.random() * 8;
+        this.autoModeTimer = quickStart ? 30 : 42 + Math.random() * 12;
+        this.autoVehicleTimer = quickStart ? 9 : 16 + Math.random() * 6;
+        this.autoPowerTimer = quickStart ? 7 : 13 + Math.random() * 6;
+        this.autoChaosTimer = quickStart ? 10 : 15 + Math.random() * 7;
+    }
+
+    setHighwayModeLive(newMode, restartRun = false) {
+        this.mode = newMode;
+        document.querySelectorAll('.mode-pill').forEach((p) => p.classList.toggle('active', p.dataset.mode === this.mode));
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
+        this.el.canvasFrame.classList.toggle('police-glow', this.mode === 'police');
+        if (restartRun) {
+            this.startRace();
+            return;
+        }
+        const modeLabels = {
+            endless: '🏁 HIGHWAY MODE!',
+            twoway: '⚠️ TWO-WAY 2X MODE!',
+            police: '🚨 POLICE CHASE MODE!'
+        };
+        this.renderer.spawnFloatingText(ARENA_W / 2, 165, modeLabels[this.mode] || this.mode.toUpperCase(), '#facc15', 1.2);
+        this.pushFeed(`🤖 Auto Mode → ${modeLabels[this.mode] || this.mode}`, true);
+        if (this.mode === 'police') {
+            sound.playSirenBlip();
+            this.sim.spawnTrafficVehicle(this.mode, this.speedKmh, 'police');
+        }
+        this.syncHUD();
+    }
+
+    cycleAutoVehicle(withFX = true) {
+        // Alternates Supercar ↔ Superbike while rotating through all 6 rides in the garage!
+        const roster = [
+            { cls: 'car', id: 'apex_gt' },
+            { cls: 'bike', id: 'ninja_r1' },
+            { cls: 'car', id: 'cyber_lambo' },
+            { cls: 'bike', id: 'ducati_pulse' },
+            { cls: 'car', id: 'titan_muscle' },
+            { cls: 'bike', id: 'phantom_tron' }
+        ];
+        const next = roster[this.autoVehicleCycle % roster.length];
+        this.autoVehicleCycle++;
+        this.selectedClass = next.cls;
+        if (next.cls === 'car') this.selectedCarId = next.id;
+        else this.selectedBikeId = next.id;
+        this.el.startCarBtn.classList.toggle('active', this.selectedClass === 'car');
+        this.el.startBikeBtn.classList.toggle('active', this.selectedClass === 'bike');
+        this.renderGarage();
+        this.saveStorage();
+        if (withFX && this.state === 'playing') {
+            this.onMorphFX();
+        }
+    }
+
+    stepAutoDirector(dt) {
+        // 1. Auto-cycle Highway World (Tokyo -> Miami -> Canyon -> Alpine)
+        this.autoWorldTimer -= dt;
+        if (this.autoWorldTimer <= 0) {
+            this.autoWorldTimer = 20 + Math.random() * 8;
+            this.cycleWorld();
+            const w = WORLDS[this.worldId];
+            this.renderer.spawnFloatingText(ARENA_W / 2, 145, `${w.icon} WORLD: ${w.name.toUpperCase()}`, '#38bdf8', 1.15);
+            this.pushFeed(`🤖 Auto World → ${w.icon} ${w.name}!`);
+        }
+
+        // 2. Auto-cycle Vehicles & Car ↔ Bike Morph across all 6 rides
+        this.autoVehicleTimer -= dt;
+        if (this.autoVehicleTimer <= 0) {
+            this.autoVehicleTimer = 16 + Math.random() * 6;
+            this.cycleAutoVehicle(true);
+        }
+
+        // 3. Auto-trigger Tactical Powers (EMP Shockwave & Bullet Time Slow-Mo)
+        this.autoPowerTimer -= dt;
+        if (this.autoPowerTimer <= 0) {
+            this.autoPowerTimer = 13 + Math.random() * 6;
+            const order = ['emp', 'slowmo'];
+            let fired = false;
+            for (let i = 0; i < order.length; i++) {
+                const p = order[(this.autoPowerCycle + i) % order.length];
+                if ((this.powers[p] || 0) <= 0) continue;
+                if (p === 'slowmo' && this.slowMoTimer > 0) continue;
+                if (p === 'emp') {
+                    const hasNearTraffic = this.sim.traffic.some((t) => !t.smashed && Math.hypot(t.x - this.playerX, t.y - PLAYER_Y) < 285);
+                    if (!hasNearTraffic) continue;
+                }
+                this.autoPowerCycle = (this.autoPowerCycle + i + 1) % order.length;
+                this.usePower(p);
+                fired = true;
+                break;
+            }
+            if (!fired && this.powers.emp <= 0 && this.powers.slowmo <= 0) {
+                this.powers.emp = 1;
+                this.powers.slowmo = 1;
+                this.syncHUD();
+            }
+        }
+
+        // 4. Auto-trigger Streamer Chaos Deck (Coins, Nitro, Police, Trucks, Morph)
+        this.autoChaosTimer -= dt;
+        if (this.autoChaosTimer <= 0) {
+            this.autoChaosTimer = 15 + Math.random() * 7;
+            const chaosList = ['coins', 'nitro', 'police', 'trucks', 'morph'];
+            const pick = chaosList[this.autoChaosCycle % chaosList.length];
+            this.autoChaosCycle++;
+            this.triggerChaos(pick);
+        }
+
+        // 5. Auto-switch Highway Mode live (Highway -> Two-Way 2X -> Police Chase)
+        this.autoModeTimer -= dt;
+        if (this.autoModeTimer <= 0) {
+            this.autoModeTimer = 42 + Math.random() * 12;
+            const modes = ['endless', 'twoway', 'police'];
+            const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+            this.setHighwayModeLive(nextMode, false);
+        }
+    }
+
+    toggleAutoPlay(forceState) {
+        this.autoPlay = typeof forceState === 'boolean' ? forceState : !this.autoPlay;
+        this.autoRestartTimer = 0.45;
+        this.autoNitroLatch = false;
+        this.updateAutoPlayUI();
+        this.saveStorage();
+        if (this.autoPlay) {
+            this.resetAutoDirectorTimers(true);
+            this.pushFeed('🤖 AUTO MODE ON — Auto-cycling worlds, modes, cars/bikes, powers & chaos!', true);
+            if (this.isStopped || this.state !== 'playing') this.startRace();
+            else if (this.isPaused) this.resumeGame();
+            else this.renderer.spawnFloatingText(ARENA_W / 2, 165, '🤖 FULL AUTO MODE ON!', '#00f5d4', 1.15);
+        } else {
+            this.pushFeed('🎮 Manual Control Restored!');
+        }
+    }
+
+    updateAutoPlayUI() {
+        if (this.el.autoPlayBtn) {
+            this.el.autoPlayBtn.classList.toggle('active', this.autoPlay);
+            this.el.autoBtnLabel.textContent = this.autoPlay ? 'Auto: ON' : 'Auto Play';
+        }
+        if (this.el.soloAutoBtn) {
+            this.el.soloAutoBtn.classList.toggle('active', this.autoPlay);
+            this.el.soloAutoBtn.textContent = this.autoPlay ? '🤖 Auto: ON' : '🤖 Auto: OFF';
+        }
+    }
+
+    computeAutoPlay(dt, v) {
+        this.autoSideBiasTimer -= dt;
+        if (this.autoSideBiasTimer <= 0) {
+            this.autoSideBiasTimer = 3.0 + Math.random() * 2.5;
+            this.autoSideBias = -this.autoSideBias; // smoothly explore both left & right sides
+        }
+
+        const curLane = Math.max(0, Math.min(LANE_COUNT - 1, Math.floor((this.playerX - ROAD_LEFT) / LANE_W)));
+        const safeMarginX = (v.hitW / 2) + 12;
+        const canNitroSmash = v.type === 'car' && this.nitroActive;
+
+        const scoreLaneX = (candX, laneIdx) => {
+            let score = 0;
+            let nearestAhead = 999;
+            let blockedImmediate = false;
+
+            for (const t of this.sim.traffic) {
+                if (t.smashed) continue;
+                const dx = Math.abs(t.x - candX);
+                const overlapX = dx < (t.w / 2 + safeMarginX);
+                if (!overlapX) continue;
+
+                const distAhead = PLAYER_Y - t.y; // > 0 means traffic is ahead
+                const lookAhead = t.oncoming ? 470 : 350;
+                const smashable = canNitroSmash && t.kind !== 'truck';
+
+                if (distAhead > -95 && distAhead < lookAhead) {
+                    if (smashable) {
+                        score += 65; // Cars love Nitro-Smashing traffic!
+                        continue;
+                    }
+                    nearestAhead = Math.min(nearestAhead, distAhead);
+                    if (distAhead < 115 && distAhead > -85) {
+                        score -= 9000;
+                        blockedImmediate = true;
+                    } else {
+                        const urgency = 1 - Math.max(0, distAhead) / lookAhead;
+                        score -= (t.oncoming ? 2600 : 1800) * urgency * urgency;
+                    }
+                }
+            }
+
+            // Penalize crossing through a car sitting beside us on the way from playerX to candX
+            if (Math.abs(candX - this.playerX) > LANE_W * 0.45) {
+                const minPath = Math.min(this.playerX, candX);
+                const maxPath = Math.max(this.playerX, candX);
+                for (const t of this.sim.traffic) {
+                    if (t.smashed) continue;
+                    if (t.x > minPath - 18 && t.x < maxPath + 18 && t.y > PLAYER_Y - 125 && t.y < PLAYER_Y + 95) {
+                        if (!(canNitroSmash && t.kind !== 'truck')) {
+                            score -= 5500;
+                        }
+                    }
+                }
+            }
+
+            // Reward collecting nearby coins & power-ups in safe lanes
+            for (const pk of this.sim.pickups) {
+                if (pk.collected) continue;
+                if (pk.y > 140 && pk.y < PLAYER_Y + 20 && Math.abs(pk.x - candX) < LANE_W * 0.55) {
+                    score += pk.kind === 'coin' ? 55 : 140;
+                }
+            }
+
+            // Two-Way 2X wrong-way risk/reward on left side when clear
+            if (this.mode === 'twoway' && laneIdx < LANE_COUNT / 2 && nearestAhead > 280) {
+                score += 48;
+            }
+
+            // Natural left/right side weaving & gentle hysteresis so steering stays silky smooth
+            const sideNorm = (laneIdx / Math.max(1, LANE_COUNT - 1)) * 2 - 1;
+            score += sideNorm * this.autoSideBias * 18;
+            score -= Math.abs(candX - this.playerX) * 0.14;
+            if (laneIdx === curLane && !blockedImmediate) score += 26;
+
+            return { score, nearestAhead, blockedImmediate };
+        };
+
+        let bestX = this.sim.laneCenter(curLane);
+        let bestEval = { score: -Infinity, nearestAhead: 0, blockedImmediate: true };
+
+        for (let l = 0; l < LANE_COUNT; l++) {
+            const cx = this.sim.laneCenter(l);
+            const ev = scoreLaneX(cx, l);
+            if (ev.score > bestEval.score) {
+                bestEval = ev;
+                bestX = cx;
+            }
+        }
+
+        // Emergency Tactical Power Save when boxed in!
+        if (bestEval.blockedImmediate && this.invulnTimer <= 0) {
+            if (this.powers.emp > 0) this.usePower('emp');
+            else if (this.powers.slowmo > 0 && this.slowMoTimer <= 0) this.usePower('slowmo');
+        }
+
+        // Nitro Overdrive hysteresis
+        if (this.nitro >= 72 && bestEval.nearestAhead > 190) this.autoNitroLatch = true;
+        else if (this.nitro <= 15 || (bestEval.nearestAhead < 140 && v.type === 'bike')) this.autoNitroLatch = false;
+
+        const clearAhead = bestEval.nearestAhead > 230;
+        return {
+            targetX: bestX,
+            nitro: this.autoNitroLatch,
+            wheelie: v.type === 'bike' && clearAhead && this.speedKmh > 165,
+            throttle: clearAhead && !bestEval.blockedImmediate,
+            brake: bestEval.blockedImmediate && !this.autoNitroLatch
+        };
     }
 
     // =========================================================================
@@ -803,6 +1300,11 @@ class TurboTrafficGame {
         this.el.statMaxCombo.textContent = `${this.maxComboRun}x`;
         this.el.statSmashed.textContent = this.smashedRun;
         this.el.statCoins.textContent = this.totalCoinsBanked.toLocaleString();
+        if (this.el.soloSpeedVal) {
+            this.el.soloSpeedVal.textContent = `${Math.round(this.speedKmh)} km/h`;
+            this.el.soloScoreVal.textContent = this.score.toLocaleString();
+            this.el.soloNitroVal.textContent = `🚀 ${Math.round(this.nitro)}%`;
+        }
     }
 
     cycleWorld() {
@@ -821,12 +1323,52 @@ class TurboTrafficGame {
         if (persist) this.saveStorage();
     }
 
+    syncViewportGeometry() {
+        const prevLeft = ROAD_LEFT;
+        const prevRoadW = ROAD_W;
+        const targetW = this.layout === 'solo'
+            ? Math.max(440, Math.round(ARENA_H * (window.innerWidth / Math.max(1, window.innerHeight))))
+            : 440;
+        setHighwayViewport(targetW);
+
+        if (prevRoadW > 0 && ROAD_W !== prevRoadW) {
+            const normPlayer = (this.playerX - prevLeft) / prevRoadW;
+            this.playerX = ROAD_LEFT + Math.max(0.05, Math.min(0.95, normPlayer)) * ROAD_W;
+            for (const t of this.sim.traffic) {
+                t.lane = Math.min(LANE_COUNT - 1, Math.max(0, t.lane));
+                t.targetLane = Math.min(LANE_COUNT - 1, Math.max(0, t.targetLane));
+                const normX = (t.x - prevLeft) / prevRoadW;
+                t.x = ROAD_LEFT + Math.max(0.05, Math.min(0.95, normX)) * ROAD_W;
+            }
+            for (const pk of this.sim.pickups) {
+                const normX = (pk.x - prevLeft) / prevRoadW;
+                pk.x = ROAD_LEFT + Math.max(0.05, Math.min(0.95, normX)) * ROAD_W;
+            }
+            for (const fl of this.renderer.snowflakes) {
+                fl.x = Math.random() * ARENA_W;
+            }
+        }
+        this.renderer.resize();
+    }
+
+    cycleLayout() {
+        const order = ['studio', 'wide16x9', 'solo', 'shorts'];
+        const next = order[(order.indexOf(this.layout) + 1) % order.length];
+        this.applyLayout(next, true);
+    }
+
     applyLayout(layout, persist = true) {
-        this.layout = layout === 'shorts' ? 'shorts' : 'studio';
+        this.layout = (layout === 'shorts' || layout === 'wide16x9' || layout === 'solo') ? layout : 'studio';
         document.body.dataset.layout = this.layout;
+        this.el.soloToggleBtn.classList.toggle('active', this.layout === 'solo');
+        this.el.soloBtnLabel.textContent = this.layout === 'solo' ? 'Studio' : 'Full Game';
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
+        this.el.wideToggleBtn.classList.toggle('active', this.layout === 'wide16x9');
+        this.el.wideBtnLabel.textContent = this.layout === 'wide16x9' ? 'Studio' : '16:9 Full';
         this.el.shortsToggleBtn.classList.toggle('active', this.layout === 'shorts');
-        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? '16:9 Studio' : '9:16 Shorts';
-        setTimeout(() => this.renderer.resize(), 40);
+        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? 'Studio' : '9:16 Shorts';
+        this.syncViewportGeometry();
+        setTimeout(() => this.syncViewportGeometry(), 50);
         if (persist) this.saveStorage();
     }
 

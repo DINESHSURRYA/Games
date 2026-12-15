@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WORLD CUP KNOCKOUT LIVE — 16-Team Broadcast Football Arena</title>
+    <meta name="description" content="Watch & influence thrilling live 16-team World Cup, Champions League & Penalty Cup knockout tournaments with super shots, stream chaos & nonstop Auto Mode!">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="lusail" data-layout="studio">
+    <!-- Animated Ambient Stadium Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Broadcast Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🏆</div>
+                <div class="brand-text">
+                    <h1>WORLD CUP <span class="brand-accent">KNOCKOUT LIVE</span></h1>
+                    <p id="themeTagline">World Cup Final Desert Floodlights!</p>
+                </div>
+            </div>
+
+            <!-- Tournament Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Tournament Mode">
+                <button class="mode-pill active" data-mode="worldcup" title="16-Nation World Cup Knockout Tournament">
+                    <span>🌍</span> World Cup
+                </button>
+                <button class="mode-pill" data-mode="ucl" title="16-Club Champions League Knockout">
+                    <span>⭐</span> Champions League
+                </button>
+                <button class="mode-pill" data-mode="penaltycup" title="16-Team Instant Penalty Shootout Cup!">
+                    <span>🎯</span> Penalty Cup
+                </button>
+            </div>
+
+            <!-- Quick Broadcast & Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Nonstop Tournaments, Auto Stadiums, Modes & Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Mode</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Full Game (100vw × 100vh) — Stadium-Only Broadcast View [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Stadium Theme [T]">
+                    <span class="btn-ico" id="themeBtnIcon">🏟️</span>
+                    <span class="btn-lbl" id="themeBtnName">Lusail Gold</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Stadium SFX [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Match [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Tournament & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Tournament [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Broadcast Layout -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Interactive Live Knockout Bracket + Tactical Powers -->
+            <aside class="side-panel left-panel">
+                <!-- Interactive Live Knockout Bracket -->
+                <section class="glass-card bracket-card">
+                    <div class="card-head">
+                        <h3>🏆 Live Knockout Bracket</h3>
+                        <span class="pill-mini live-dot" id="bracketRoundPill">R16 LIVE</span>
+                    </div>
+                    <div class="bracket-round-tabs" id="bracketRoundTabs">
+                        <button class="b-tab active" data-round="0">R16</button>
+                        <button class="b-tab" data-round="1">QF</button>
+                        <button class="b-tab" data-round="2">SF</button>
+                        <button class="b-tab" data-round="3">FINAL</button>
+                        <button class="b-tab" data-round="all">ALL</button>
+                    </div>
+                    <div class="bracket-container" id="bracketContainer">
+                        <!-- Dynamically populated live 16-team bracket -->
+                    </div>
+                </section>
+
+                <!-- Tactical Match Powers [Q/W/E] -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>⚡ Tactical Powers</h3>
+                        <span class="pill-mini accent">Instant Impact</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerSpeedBtn" data-power="speed2x" title="Toggle 2X Turbo Match Speed! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">⏩</span>
+                                <div class="power-info">
+                                    <strong>2X Match Speed</strong>
+                                    <small>Turbo broadcast pace <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="speedBadgeState">1X</span>
+                        </button>
+
+                        <button class="power-btn" id="powerSuperBtn" data-power="superkick" title="Unleash Instant Super Shot for Both Teams! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">🔥</span>
+                                <div class="power-info">
+                                    <strong>Super Shot Both</strong>
+                                    <small>Instant blazing strike <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count">GO</span>
+                        </button>
+
+                        <button class="power-btn" id="powerExtraBtn" data-power="extratime" title="Add +15s Match Clock / Sudden Drama! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">⏱️</span>
+                                <div class="power-info">
+                                    <strong>+15s Extra Time</strong>
+                                    <small>Sudden match drama <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count">+15s</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: Live Match HUD + Stadium Pitch Canvas -->
+            <section class="arena-column">
+                <!-- Compact Broadcast HUD Row -->
+                <div class="hud-strip">
+                    <div class="hud-box">
+                        <span class="hud-label">STAGE</span>
+                        <span class="hud-value gold" id="hudRoundVal">ROUND OF 16</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">MATCH</span>
+                        <span class="hud-value" id="hudMatchNum">1 / 15</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">TOURN. GOALS</span>
+                        <span class="hud-value cyan" id="hudGoalsVal">0</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">CUPS WON</span>
+                        <span class="hud-value" id="hudTournamentsVal">0</span>
+                    </div>
+                </div>
+
+                <!-- Match Energy & Interactive Click Hint Bar -->
+                <div class="fever-bar-wrap" id="momentumWrap">
+                    <div class="fever-meta">
+                        <span class="fever-title" id="momentumTitle">⚡ SUPER-SHOT METER</span>
+                        <span class="fever-status" id="momentumStatus">Click anywhere on pitch for Crowd Shockwave!</span>
+                    </div>
+                    <div class="dual-meter-track">
+                        <div class="dual-fill-a" id="momentumFillA" style="width: 35%"></div>
+                        <div class="dual-fill-b" id="momentumFillB" style="width: 35%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Chaos / Event Banner -->
+                <div class="action-banner hidden" id="actionBanner">
+                    <span id="actionBannerText">⚡ CHAOS ACTIVE!</span>
+                </div>
+
+                <!-- High-DPI Broadcast Stadium Pitch Frame -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Minimal Floating HUD & Actions (Visible Only in Solo Full Game Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span id="soloScoreVal">R16 • LIVE</span>
+                        <span>•</span>
+                        <span>CUPS <b id="soloBestVal">0</b></span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Tournament [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Tournament [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn" data-solo-mode="worldcup">🌍 World Cup</button>
+                        <button class="solo-dock-btn" data-solo-mode="ucl">⭐ UCL</button>
+                        <button class="solo-dock-btn" data-solo-mode="penaltycup">🎯 Penalties</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-power="speed2x" title="2X Speed [Q]">⏩ 2X</button>
+                        <button class="solo-dock-btn" data-power="superkick" title="Super Shot [W]">🔥 Super</button>
+                        <button class="solo-dock-btn" data-power="extratime" title="+15s Extra Time [E]">⏱️ +15s</button>
+                        <button class="solo-dock-btn" data-chaos="multiball" title="3-Ball Madness [1]">⚽ 3-Ball</button>
+                        <button class="solo-dock-btn" data-chaos="goldengoal" title="Golden Goal [5]">⚡ Golden</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Stadium [T]">🏟️ Stadium</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">MATCH PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Half-time breather — resume right where the ball stopped!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tournament Champion Celebration Overlay -->
+                    <div class="overlay-screen hidden" id="championOverlay">
+                        <div class="overlay-card champion-card">
+                            <div class="champ-crest-wrap">
+                                <canvas id="champBadgeCanvas" width="84" height="84"></canvas>
+                            </div>
+                            <div class="champ-crown-tag">🏆 TOURNAMENT CHAMPION 🏆</div>
+                            <h2 id="champTitle">ARGENTINA</h2>
+                            <p class="overlay-sub" id="champSubtitle">Lifts the World Cup Trophy in Lusail Gold!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>CUP MODE</span>
+                                    <strong class="cyan" id="champModeVal">World Cup</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>TOURN. GOALS</span>
+                                    <strong class="gold" id="champGoalsVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>SHOOTOUTS</span>
+                                    <strong class="pink" id="champShootoutsVal">0</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>CLUB/NATION TITLES</span>
+                                    <strong class="gold" id="champTotalTitlesVal">1</strong>
+                                </div>
+                            </div>
+
+                            <div class="new-record-ribbon hidden" id="autoNextRibbon">
+                                🤖 AUTO MODE — NEXT TOURNAMENT STARTING IN <span id="autoNextSec">4</span>s...
+                            </div>
+
+                            <button class="primary-play-btn" id="nextTournamentBtn">
+                                🏆 START NEXT TOURNAMENT <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power Bar (Shown only in 9:16 Shorts Mode!) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="speed2x">⏩ 2X</button>
+                    <button class="sq-btn" data-power="superkick">🔥 Super</button>
+                    <button class="sq-btn" data-chaos="multiball">⚽ 3-Ball</button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🏟️ Stadium</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: All-Time Trophy Cabinet, Streamer Chaos Deck & Live Commentary -->
+            <aside class="side-panel right-panel">
+                <!-- Persistent All-Time Trophy Cabinet -->
+                <section class="glass-card trophy-card">
+                    <div class="card-head">
+                        <h3>🏆 All-Time Trophy Cabinet</h3>
+                        <span class="pill-mini accent" id="totalTournamentsPill">0 Cups</span>
+                    </div>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <span class="tele-lbl">Cups</span>
+                            <strong id="statTournaments">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">All Goals</span>
+                            <strong id="statGoals" class="cyan">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Shootouts</span>
+                            <strong id="statShootouts" class="pink">0</strong>
+                        </div>
+                        <div class="tele-item">
+                            <span class="tele-lbl">Big Saves</span>
+                            <strong id="statSaves" class="gold">0</strong>
+                        </div>
+                    </div>
+                    <div class="trophy-leaders" id="trophyCabinetList">
+                        <div class="trophy-empty">Finish a tournament to crown your first Champion!</div>
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Drop instant pitch chaos with keys <kbd>1</kbd>–<kbd>5</kbd> (or auto-triggered in Auto Mode!)</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="multiball" title="3-Ball Madness [1]">
+                            <span>⚽</span> 3-Ball <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="giantgoals" title="Giant Goals [2]">
+                            <span>🥅</span> Giant Goals <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="iceturf" title="Slippery Ice Pitch [3]">
+                            <span>🧊</span> Ice Pitch <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="tornado" title="Midfield Vortex [4]">
+                            <span>🌪️</span> Vortex <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="goldengoal" title="Instant Golden Goal — Next Goal Wins! [5]">
+                            <span>⚡</span> Instant Golden Goal <kbd>5</kbd>
+                        </button>
+                    </div>
+                    <div class="chaos-countdown-bar hidden" id="chaosAutoWrap">
+                        <span id="chaosAutoLabel">Next Auto Chaos: 12s</span>
+                        <div class="chaos-mini-track">
+                            <div class="chaos-mini-fill" id="chaosAutoFill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Live Broadcast Commentary Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>🎙️ Live Commentary</h3>
+                        <span class="pill-mini">ON AIR</span>
+                    </div>
+                    <ul class="highlight-feed" id="commentaryFeed">
+                        <li class="feed-item">🏟️ Welcome to World Cup Knockout Live!</li>
+                        <li class="feed-item">💥 Click anywhere on the pitch for a Crowd Shockwave!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Click Pitch</strong> Crowd Shockwave</span>
+            <span><kbd>Q</kbd> 2X Speed</span>
+            <span><kbd>W</kbd> Super Shot</span>
+            <span><kbd>E</kbd> +15s Extra Time</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chaos Deck</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd> Full Game</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>T</kbd> Stadium</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/teams.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,13 +1,31 @@
 // Turbo Traffic Rivals — 4-Lane Highway Simulation, Safe Traffic AI & Near-Miss Engine
 
-const ARENA_W = 440;
+let ARENA_W = 440;
 const ARENA_H = 640;
-const ROAD_LEFT = 46;
-const ROAD_RIGHT = 394;
-const ROAD_W = ROAD_RIGHT - ROAD_LEFT;
-const LANE_COUNT = 4;
-const LANE_W = ROAD_W / LANE_COUNT; // 87px
+let ROAD_LEFT = 46;
+let ROAD_RIGHT = 394;
+let ROAD_W = ROAD_RIGHT - ROAD_LEFT;
+let LANE_COUNT = 4;
+let LANE_W = ROAD_W / LANE_COUNT; // 87px
 const PLAYER_Y = 508;
+
+function setHighwayViewport(width) {
+    const targetW = Math.max(440, Math.round(width || 440));
+    ARENA_W = targetW;
+    if (ARENA_W <= 460) {
+        ROAD_LEFT = 46;
+        ROAD_RIGHT = ARENA_W - 46;
+        ROAD_W = ROAD_RIGHT - ROAD_LEFT;
+        LANE_COUNT = 4;
+    } else {
+        const shoulder = Math.min(72, Math.max(46, Math.round(ARENA_W * 0.065)));
+        ROAD_LEFT = shoulder;
+        ROAD_RIGHT = ARENA_W - shoulder;
+        ROAD_W = ROAD_RIGHT - ROAD_LEFT;
+        LANE_COUNT = Math.max(4, Math.min(10, Math.round(ROAD_W / 110 / 2) * 2));
+    }
+    LANE_W = ROAD_W / LANE_COUNT;
+}
 
 class HighwaySimulation {
     constructor() {
@@ -88,7 +106,7 @@ class HighwaySimulation {
                 ? { kind: 'police', w: 46, h: 82, colors: ['#0f172a'], speedBase: 165 }
                 : this.pickTrafficTemplate());
 
-        const oncoming = mode === 'twoway' && lane < 2 && !isPolice;
+        const oncoming = mode === 'twoway' && lane < (LANE_COUNT / 2) && !isPolice;
         const color = tpl.colors[Math.floor(Math.random() * tpl.colors.length)];
         const speedKmh = oncoming
             ? tpl.speedBase * 0.95 + Math.random() * 45
@@ -200,7 +218,8 @@ class HighwaySimulation {
                 this.spawnTrafficVehicle(state.mode, state.speedKmh);
             }
             const baseInterval = Math.max(0.36, 0.92 - difficulty * 0.35 - (state.nitroActive ? 0.14 : 0));
-            this.spawnTimer = baseInterval * (0.75 + Math.random() * 0.45);
+            const laneDensity = 4 / LANE_COUNT;
+            this.spawnTimer = baseInterval * laneDensity * (0.75 + Math.random() * 0.45);
         }
 
         // Police Pursuit spawner
@@ -244,7 +263,7 @@ class HighwaySimulation {
                 t.laneChangeTimer -= dt;
                 if (t.laneChangeTimer <= 0) {
                     t.laneChangeTimer = 1.4;
-                    const pLane = Math.max(0, Math.min(3, Math.floor((state.playerX - ROAD_LEFT) / LANE_W)));
+                    const pLane = Math.max(0, Math.min(LANE_COUNT - 1, Math.floor((state.playerX - ROAD_LEFT) / LANE_W)));
                     if (pLane !== t.lane) {
                         const nextL = t.lane + Math.sign(pLane - t.lane);
                         const clear = !this.traffic.some(

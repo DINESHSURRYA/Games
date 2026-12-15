@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WEAPON BALL BATTLE ROYALE — Viral Physics Arena Battler</title>
+    <meta name="description" content="Watch & command spinning weapon orbs clash in 1v1 Duels, 16-Country Battle Royales, and Giant Boss Gauntlets! Built for desktop, YouTube Live, and 9:16 Shorts.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="neon" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">⚔️</div>
+                <div class="brand-text">
+                    <h1>WEAPON BALL <span class="brand-accent">ROYALE</span></h1>
+                    <p id="themeTagline">Hyper-Glow Synthwave Weapon Pit!</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="duel" title="1v1 Weapon Showdown — Scaling Perks Decide the Winner!">
+                    <span>⚔️</span> 1v1 Duel
+                </button>
+                <button class="mode-pill" data-mode="royale" title="16-Country Armed Battle Royale in a Shrinking Arena!">
+                    <span>🌍</span> 16-Country
+                </button>
+                <button class="mode-pill" data-mode="boss" title="3 Challengers vs 1 Giant Multi-Blade Boss Orb!">
+                    <span>👑</span> Boss Gauntlet
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Modes, Matchups, Themes, Powers & Chaos!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Mode</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Full Game Screen (100vw × 100vh) [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="16:9 Full Ratio Mode [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Arena Theme [T]">
+                    <span class="btn-ico" id="themeBtnIcon">⚡</span>
+                    <span class="btn-lbl" id="themeBtnName">Neon</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Battle [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Battle & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Match [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Browser Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: 1v1 Weapon Matchup Picker + Tactical Powers -->
+            <aside class="side-panel left-panel">
+                <!-- 1v1 Weapon Matchup Picker -->
+                <section class="glass-card matchup-card">
+                    <div class="card-head">
+                        <h3>⚔️ 1v1 Weapon Matchup</h3>
+                        <button class="pill-btn" id="randomMatchupBtn" title="Randomize Fighter 1 & Fighter 2">🎲 Random</button>
+                    </div>
+
+                    <div class="picker-group">
+                        <div class="picker-label">
+                            <span>FIGHTER 1</span>
+                            <small id="f1PerkLabel">+2 DMG every hit</small>
+                        </div>
+                        <div class="weapon-picker-grid" id="fighter1Picker">
+                            <!-- Populated dynamically by game.js -->
+                        </div>
+                    </div>
+
+                    <div class="picker-vs-divider"><span>VS</span></div>
+
+                    <div class="picker-group">
+                        <div class="picker-label">
+                            <span>FIGHTER 2</span>
+                            <small id="f2PerkLabel">Mega Knockback + Stun</small>
+                        </div>
+                        <div class="weapon-picker-grid" id="fighter2Picker">
+                            <!-- Populated dynamically by game.js -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Tactical Powers [Q / W / E] -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>Tactical Powers</h3>
+                        <span class="pill-mini accent">Instant Cast</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerOverclockBtn" data-power="overclock" title="2X Spin & Movement Speed for 7.5s! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">⚡</span>
+                                <div class="power-info">
+                                    <strong>Overclock</strong>
+                                    <small>2X Spin &amp; Speed <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="overclockCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerHealBtn" data-power="heal" title="Drop 3 glowing Heal Orbs into the arena! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">💚</span>
+                                <div class="power-info">
+                                    <strong>Heal Drop</strong>
+                                    <small>Spawn Heal Orbs <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="healCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerShockwaveBtn" data-power="shockwave" title="Detonate a massive Arena Blast wave! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">💥</span>
+                                <div class="power-info">
+                                    <strong>Shockwave</strong>
+                                    <small>Arena Blast <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="shockwaveCount">3</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: HUD Strip + VS Bar + Physics Canvas -->
+            <section class="arena-column">
+                <!-- Compact HUD Row -->
+                <div class="hud-strip">
+                    <div class="hud-box">
+                        <span class="hud-label">ALIVE</span>
+                        <span class="hud-value cyan" id="hudAliveValue">2</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">TIME</span>
+                        <span class="hud-value" id="hudTimeValue">0:00</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">CLASHES</span>
+                        <span class="hud-value gold" id="hudClashesValue">0</span>
+                    </div>
+                    <div class="hud-box">
+                        <span class="hud-label">ROUND</span>
+                        <span class="hud-value pink" id="hudRoundValue">#1</span>
+                    </div>
+                </div>
+
+                <!-- Live Matchup / Health VS Bar -->
+                <div class="vs-bar-wrap" id="vsBarWrap">
+                    <div class="vs-meta">
+                        <span class="vs-side left" id="vsLeftLabel">⚔️ Katana • DMG 8</span>
+                        <span class="vs-mid" id="vsMidStatus">VS</span>
+                        <span class="vs-side right" id="vsRightLabel">🔨 Titan Maul • STUNS 0</span>
+                    </div>
+                    <div class="vs-track">
+                        <div class="vs-fill-left" id="vsLeftFill" style="width: 50%"></div>
+                        <div class="vs-fill-right" id="vsRightFill" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Event Banner -->
+                <div class="action-banner hidden" id="actionBanner">
+                    <span id="actionBannerText">⚡ OVERCLOCK ACTIVE — 2X SPEED!</span>
+                </div>
+
+                <!-- Arena Canvas Container -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Active Modifier Pill -->
+                    <div class="status-pill hidden" id="statusPill">🔥 2X BERSERK!</div>
+
+                    <!-- Minimal Floating HUD & Actions (Visible Only in Solo Full Game Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>ALIVE <b id="soloAliveVal">2</b></span>
+                        <span>•</span>
+                        <span>CLASHES <b id="soloClashesVal">0</b></span>
+                        <span>•</span>
+                        <span id="soloModeTag">1v1 DUEL</span>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Full Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Game [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Match [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn active" data-solo-mode="duel">⚔️ Duel</button>
+                        <button class="solo-dock-btn" data-solo-mode="royale">🌍 Royale</button>
+                        <button class="solo-dock-btn" data-solo-mode="boss">👑 Boss</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-power="overclock" title="Overclock [Q]">⚡ Overclock</button>
+                        <button class="solo-dock-btn" data-power="heal" title="Heal Drop [W]">💚 Heal</button>
+                        <button class="solo-dock-btn" data-power="shockwave" title="Shockwave [E]">💥 Blast</button>
+                        <button class="solo-dock-btn" data-chaos="bombs" title="Drop Bombs [2]">💣 Bombs</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Theme [T]">🎨 Theme</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">BATTLE PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Weapons frozen mid-clash — resume right where you left off!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Victory / Match Complete Overlay -->
+                    <div class="overlay-screen hidden" id="victoryOverlay">
+                        <div class="overlay-card">
+                            <div class="overlay-badge" id="victoryEmoji">🏆</div>
+                            <h2 id="victoryTitle">CHAMPION CROWNED!</h2>
+                            <p class="overlay-sub" id="victorySubtitle">Katana sliced through the arena!</p>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>WINNING WEAPON</span>
+                                    <strong class="gold" id="sumWinnerWeapon">Katana</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BATTLE TIME</span>
+                                    <strong class="cyan" id="sumTimeVal">0:18</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>BLADE CLASHES</span>
+                                    <strong class="pink" id="sumClashesVal">14</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>TOTAL KOs</span>
+                                    <strong id="sumKOsVal">1</strong>
+                                </div>
+                            </div>
+
+                            <div class="auto-next-ribbon hidden" id="autoNextRibbon">
+                                🤖 AUTO TOURNAMENT: NEXT MATCH IN <span id="autoNextSec">3</span>s...
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                ⚔️ REMATCH / NEXT <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power Bar -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="overclock">⚡ Boost <b id="sqOverclock">3</b></button>
+                    <button class="sq-btn" data-power="heal">💚 Heal <b id="sqHeal">3</b></button>
+                    <button class="sq-btn" data-power="shockwave">💥 Blast <b id="sqShockwave">3</b></button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🎨 Theme</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Weapon Win Leaderboard, Streamer Chaos Deck & Live Kill Feed -->
+            <aside class="side-panel right-panel">
+                <!-- Persistent Weapon Win Leaderboard -->
+                <section class="glass-card leaderboard-card">
+                    <div class="card-head">
+                        <h3>🏆 Weapon Win Board</h3>
+                        <div class="head-right-group">
+                            <span class="pill-mini" id="totalMatchesPill">0 Wins</span>
+                            <button class="pill-btn mini-reset" id="resetBoardBtn" title="Reset Weapon Win Leaderboard">↺</button>
+                        </div>
+                    </div>
+                    <div class="leaderboard-list" id="leaderboardList">
+                        <!-- Populated dynamically by game.js -->
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger live arena chaos with keys <kbd>1</kbd>–<kbd>5</kbd> (or click anywhere in arena for kinetic pulse!)</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="shrink" title="Sudden Death Zone Shrink [1]">
+                            <span>🔴</span> Shrink <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="bombs" title="Drop 4 Arena Bombs [2]">
+                            <span>💣</span> Bombs <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="berserk" title="2X Damage Berserk Frenzy [3]">
+                            <span>🔥</span> Berserk <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="reinforce" title="Spawn Random Armed Challenger [4]">
+                            <span>⚔️</span> Challenger <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="swapweapons" title="Scramble All Fighter Weapons! [5]">
+                            <span>🎲</span> Scramble All Weapons <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Live Kill Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>💀 Live Kill Feed</h3>
+                        <span class="pill-mini">ARENA</span>
+                    </div>
+                    <ul class="highlight-feed" id="killFeed">
+                        <li class="feed-item">⚔️ Click arena floor to pulse fighters!</li>
+                        <li class="feed-item">🤖 Press <kbd>O</kbd> for Nonstop Auto Tournaments!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Click Arena</strong> Kinetic Pulse</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chaos Deck</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd> Full Game</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>T</kbd> Theme</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/weapons.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

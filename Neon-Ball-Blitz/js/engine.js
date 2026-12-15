@@ -1,16 +1,22 @@
 // Neon Ball Blitz — Sub-Stepped 2D Multiball Brick-Breaker Physics & Wave Engine
 
-const ARENA_W = 440;
+let ARENA_W = 440;
 const ARENA_H = 620;
-const COLS = 7;
+let COLS = 7;
 const ROWS = 9;
 const BOARD_PAD_X = 12;
 const BOARD_TOP = 36;
-const CELL_W = (ARENA_W - BOARD_PAD_X * 2) / COLS;
+let CELL_W = (ARENA_W - BOARD_PAD_X * 2) / COLS;
 const CELL_H = 54;
 const DANGER_LINE_Y = BOARD_TOP + 8 * CELL_H; // Row 8 crosses this -> Breach!
 const LAUNCH_Y = 588;
 const BALL_R = 6.5;
+
+function setBlitzArenaWidth(width) {
+    ARENA_W = Math.max(440, Math.round(width || 440));
+    COLS = ARENA_W <= 460 ? 7 : Math.max(7, Math.round((ARENA_W - BOARD_PAD_X * 2) / 60));
+    CELL_W = (ARENA_W - BOARD_PAD_X * 2) / COLS;
+}
 
 class BlitzEngine {
     constructor() {

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>COUNTRYBALL MARBLE RACE — 32-Nation Physics Grand Prix</title>
+    <meta name="description" content="Watch 32 iconic countryballs battle through spinning gears, peg fields, bounce bumpers, pendulums, funnels, and rising lava! Built for live streams & Shorts.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="stadium" data-layout="studio">
+    <!-- Animated Ambient Glow Background -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+        <!-- Top Header Bar -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-badge" id="brandBadge">🏟️</div>
+                <div class="brand-text">
+                    <h1>COUNTRYBALL <span class="brand-accent">MARBLE RACE</span></h1>
+                    <p id="themeTagline">World Championship Floodlight Arena!</p>
+                </div>
+            </div>
+
+            <!-- Mode Selector Pills -->
+            <div class="mode-pills" role="tablist" aria-label="Game Mode">
+                <button class="mode-pill active" data-mode="worldcup" title="32-Nation World Cup Grand Prix">
+                    <span>🏆</span> World Cup
+                </button>
+                <button class="mode-pill" data-mode="elimination" title="4-Round Knockout Elimination (32 → 16 → 8 → 4 → 1)">
+                    <span>⚔️</span> Elimination
+                </button>
+                <button class="mode-pill" data-mode="lava" title="Rising Molten Lava Survival Gauntlet">
+                    <span>🌋</span> Rising Lava
+                </button>
+            </div>
+
+            <!-- Quick Utility Actions -->
+            <div class="header-tools">
+                <button class="tool-btn auto-btn" id="autoPlayBtn" title="Toggle Full Auto Mode (Auto Themes, Modes, Powers, Chaos & Nonstop Races!) [O]">
+                    <span class="btn-ico">🤖</span>
+                    <span class="btn-lbl" id="autoBtnLabel">Auto Mode</span>
+                </button>
+                <button class="tool-btn solo-btn" id="soloToggleBtn" title="Entire Screen (100vw × 100vh) — Full-Screen Game Mode [P]">
+                    <span class="btn-ico">🎮</span>
+                    <span class="btn-lbl" id="soloBtnLabel">Full Game</span>
+                </button>
+                <button class="tool-btn wide-btn" id="wideToggleBtn" title="Fit Entire Screen — 16:9 Full Ratio [G]">
+                    <span class="btn-ico">🖥️</span>
+                    <span class="btn-lbl" id="wideBtnLabel">16:9 Full</span>
+                </button>
+                <button class="tool-btn shorts-btn" id="shortsToggleBtn" title="Toggle 9:16 YouTube Shorts Frame [V]">
+                    <span class="btn-ico">📱</span>
+                    <span class="btn-lbl" id="shortsBtnLabel">9:16 Shorts</span>
+                </button>
+                <button class="tool-btn" id="themeCycleBtn" title="Switch Arena Theme [T]">
+                    <span class="btn-ico" id="themeBtnIcon">🏟️</span>
+                    <span class="btn-lbl" id="themeBtnName">Stadium</span>
+                </button>
+                <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute Sound [M]">🔊</button>
+                <button class="tool-btn pause-btn" id="pauseBtn" title="Pause / Resume Race [K]">
+                    <span class="btn-ico" id="pauseBtnIcon">⏸️</span>
+                    <span class="btn-lbl" id="pauseBtnLabel">Pause</span>
+                </button>
+                <button class="tool-btn stop-btn" id="stopBtn" title="Stop Race & Auto Mode [Backspace]">
+                    <span class="btn-ico">⏹️</span>
+                    <span class="btn-lbl">Stop</span>
+                </button>
+                <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Race [R]">🔄</button>
+                <button class="tool-btn icon-only" id="fullscreenBtn" title="Fullscreen [F]">⛶</button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Studio Layout -->
+        <main class="stage-grid">
+            <!-- LEFT PANEL: Live Race Standings + Tactical Powers -->
+            <aside class="side-panel left-panel">
+                <!-- Live Race Standings -->
+                <section class="glass-card standings-card">
+                    <div class="card-head">
+                        <h3>Live Standings</h3>
+                        <span class="pill-mini accent" id="liveCountPill">32 Active</span>
+                    </div>
+                    <p class="mini-hint">Click any country to cheer &amp; track!</p>
+                    <div class="standings-list" id="standingsList">
+                        <!-- Populated dynamically with crisp procedural flag images -->
+                    </div>
+                </section>
+
+                <!-- Tactical Powers -->
+                <section class="glass-card powerups-card">
+                    <div class="card-head">
+                        <h3>Tactical Powers</h3>
+                        <span class="pill-mini accent">Q / W / E</span>
+                    </div>
+                    <div class="powerup-list">
+                        <button class="power-btn" id="powerBoostBtn" data-power="boost" title="Turbo Surge across the pack! [Q]">
+                            <div class="power-left">
+                                <span class="power-emoji">⚡</span>
+                                <div class="power-info">
+                                    <strong>Turbo Surge</strong>
+                                    <small>Super speed burst <kbd>Q</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="boostCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerShakeBtn" data-power="shake" title="Earthquake Unstick — jolt all marbles! [W]">
+                            <div class="power-left">
+                                <span class="power-emoji">🌋</span>
+                                <div class="power-info">
+                                    <strong>Earthquake</strong>
+                                    <small>Unstick &amp; shake <kbd>W</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="shakeCount">3</span>
+                        </button>
+
+                        <button class="power-btn" id="powerSlowmoBtn" data-power="slowmo" title="Photo-Finish Slow-Mo! [E]">
+                            <div class="power-left">
+                                <span class="power-emoji">⏱️</span>
+                                <div class="power-info">
+                                    <strong>Slow-Mo</strong>
+                                    <small>Photo-finish focus <kbd>E</kbd></small>
+                                </div>
+                            </div>
+                            <span class="power-count" id="slowmoCount">2</span>
+                        </button>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- CENTER ARENA: Compact HUD Strip + Progress Bar + Physics Canvas -->
+            <section class="arena-column">
+                <div class="hud-strip">
+                    <div class="hud-box leader-box">
+                        <span class="hud-label">LEADER</span>
+                        <div class="leader-inline">
+                            <img id="leaderFlagImg" class="hud-flag-img" alt="Leader Flag" width="22" height="22">
+                            <span class="hud-value gold" id="leaderCodeVal">---</span>
+                        </div>
+                    </div>
+
+                    <div class="hud-box">
+                        <span class="hud-label">ALIVE</span>
+                        <span class="hud-value cyan" id="aliveCountVal">32/32</span>
+                    </div>
+
+                    <div class="hud-box">
+                        <span class="hud-label">TIME</span>
+                        <span class="hud-value" id="raceTimerVal">0.0s</span>
+                    </div>
+
+                    <div class="hud-box">
+                        <span class="hud-label">RACE</span>
+                        <span class="hud-value pink" id="raceNumVal">#1</span>
+                    </div>
+                </div>
+
+                <!-- Course Progress Gauge -->
+                <div class="progress-bar-wrap" id="progressWrap">
+                    <div class="progress-meta">
+                        <span class="progress-title" id="progressTitle">🏁 WORLD CUP GRAND PRIX</span>
+                        <span class="progress-status" id="progressStatus">0% Course Complete</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Active Chaos / Event Banner -->
+                <div class="action-banner hidden" id="actionBanner">
+                    <span id="actionBannerText">🌪️ SPINNING VORTEX ACTIVE!</span>
+                </div>
+
+                <!-- Physics Race Track Frame -->
+                <div class="canvas-frame" id="canvasFrame">
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Active Modifier Floating Pill -->
+                    <div class="modifier-badge hidden" id="modifierBadge">
+                        ⚡ HYPER SPEED!
+                    </div>
+
+                    <!-- Minimal Floating HUD & Actions (Visible Only in Solo Full Game Mode) -->
+                    <div class="solo-float-hud" id="soloFloatHud">
+                        <span>🏆 <b id="soloLeaderVal">---</b></span>
+                        <span>•</span>
+                        <span>ALIVE <b id="soloAliveVal">32/32</b></span>
+                        <span>•</span>
+                        <b id="soloTimeVal">0.0s</b>
+                    </div>
+                    <div class="solo-float-actions">
+                        <button class="solo-auto-btn" id="soloAutoBtn" title="Toggle Full Auto Mode [O]">🤖 Auto: OFF</button>
+                        <button class="solo-mini-btn" id="soloPauseBtn" title="Pause / Resume [K]">⏸️</button>
+                        <button class="solo-mini-btn solo-stop-btn" id="soloStopBtn" title="Stop Race [Backspace]">⏹️</button>
+                        <button class="solo-mini-btn" id="soloRestartBtn" title="Restart Race [R]">🔄</button>
+                        <button class="solo-mini-btn" id="soloFsBtn" title="Browser Fullscreen [F]">⛶</button>
+                        <button class="solo-exit-btn" id="soloExitBtn" title="Return to Studio View [P / Esc]">✕ Studio</button>
+                    </div>
+                    <div class="solo-bottom-dock" id="soloBottomDock">
+                        <button class="solo-dock-btn active" data-solo-mode="worldcup">🏆 World Cup</button>
+                        <button class="solo-dock-btn" data-solo-mode="elimination">⚔️ Elim</button>
+                        <button class="solo-dock-btn" data-solo-mode="lava">🌋 Lava</button>
+                        <span class="solo-dock-sep"></span>
+                        <button class="solo-dock-btn" data-power="boost" title="Turbo Surge [Q]">⚡ Boost</button>
+                        <button class="solo-dock-btn" data-power="shake" title="Earthquake [W]">🌋 Quake</button>
+                        <button class="solo-dock-btn" data-power="slowmo" title="Slow-Mo [E]">⏱️ SlowMo</button>
+                        <button class="solo-dock-btn" id="soloThemeBtn" title="Switch Theme [T]">🎨 Theme</button>
+                    </div>
+
+                    <!-- Pause / Stop Overlay -->
+                    <div class="overlay-screen hidden" id="pauseOverlay">
+                        <div class="overlay-card pause-card">
+                            <div class="overlay-badge" id="pauseOverlayEmoji">⏸️</div>
+                            <h2 id="pauseOverlayTitle">RACE PAUSED</h2>
+                            <p class="overlay-sub" id="pauseOverlaySub">Catch your breath — resume right where the pack froze!</p>
+                            <div class="pause-actions-stack">
+                                <button class="primary-play-btn" id="resumeOverlayBtn">▶️ RESUME <kbd>K</kbd></button>
+                                <div class="pause-secondary-row">
+                                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Race Finished / Victory Podium Overlay -->
+                    <div class="overlay-screen hidden" id="victoryOverlay">
+                        <div class="overlay-card">
+                            <div class="winner-flag-wrap">
+                                <canvas id="winnerFlagCanvas" width="84" height="84"></canvas>
+                            </div>
+                            <h2 id="winnerCountryTitle">BRAZIL WINS!</h2>
+                            <p class="overlay-sub" id="victorySubtitle">World Cup 32-Nation Grand Prix Champion!</p>
+
+                            <div class="podium-list" id="podiumList">
+                                <!-- Populated dynamically -->
+                            </div>
+
+                            <div class="summary-grid">
+                                <div class="sum-stat">
+                                    <span>FINISH TIME</span>
+                                    <strong id="finalTimeVal">24.5s</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>LEAD CHANGES</span>
+                                    <strong class="cyan" id="finalLeadsVal">8</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>COUNTRY WINS</span>
+                                    <strong class="gold" id="finalWinsVal">1</strong>
+                                </div>
+                                <div class="sum-stat">
+                                    <span>AUTO NEXT</span>
+                                    <strong class="pink" id="autoNextNotice">Manual</strong>
+                                </div>
+                            </div>
+
+                            <button class="primary-play-btn" id="playAgainBtn">
+                                🏁 NEXT RACE <kbd>Space</kbd>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Shorts-Only Power Bar (only shown in 9:16 Shorts Mode!) -->
+                <div class="shorts-quick-bar" id="shortsQuickBar">
+                    <button class="sq-btn" data-power="boost">⚡ Boost <b id="sqBoost">3</b></button>
+                    <button class="sq-btn" data-power="shake">🌋 Quake <b id="sqShake">3</b></button>
+                    <button class="sq-btn" data-power="slowmo">⏱️ Slow <b id="sqSlowmo">2</b></button>
+                    <button class="sq-btn sq-theme" id="sqThemeBtn">🎨 Theme</button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: All-Time Country Wins + Streamer Chaos Deck + Live Commentary -->
+            <aside class="side-panel right-panel">
+                <!-- Persistent All-Time Country Wins Leaderboard -->
+                <section class="glass-card leaderboard-card">
+                    <div class="card-head">
+                        <h3>🏆 All-Time Wins</h3>
+                        <div class="head-right">
+                            <span class="pill-mini" id="totalRacesPill">0 Races</span>
+                            <button class="tiny-reset-btn" id="resetLeaderboardBtn" title="Reset All-Time Leaderboard">↺</button>
+                        </div>
+                    </div>
+                    <div class="leaderboard-list" id="leaderboardList">
+                        <!-- Populated dynamically -->
+                    </div>
+                </section>
+
+                <!-- Streamer Chaos Deck [1-5] -->
+                <section class="glass-card chaos-card">
+                    <div class="card-head">
+                        <h3>📺 Streamer Chaos Deck</h3>
+                        <span class="pill-mini live-dot">LIVE</span>
+                    </div>
+                    <p class="chaos-hint">Trigger instant viewer chaos with keys <kbd>1</kbd>–<kbd>5</kbd>!</p>
+                    <div class="chaos-grid">
+                        <button class="chaos-btn" data-chaos="gravity" title="Low-G Super Bounce [1]">
+                            <span>🪐</span> Low-G <kbd>1</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="vortex" title="Spinning Gravity Vortex [2]">
+                            <span>🌪️</span> Vortex <kbd>2</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="bombs" title="Deploy Proximity Track Bombs [3]">
+                            <span>💣</span> Bombs <kbd>3</kbd>
+                        </button>
+                        <button class="chaos-btn" data-chaos="giant" title="Giant Bowling-Ball Marbles [4]">
+                            <span>🦍</span> Giant <kbd>4</kbd>
+                        </button>
+                        <button class="chaos-btn chaos-wide" data-chaos="turbo" title="2X Hyper Speed Race [5]">
+                            <span>🚀</span> 2X Hyper Speed <kbd>5</kbd>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Live Commentary Feed -->
+                <section class="glass-card feed-card">
+                    <div class="card-head">
+                        <h3>Live Commentary</h3>
+                        <span class="pill-mini">FEED</span>
+                    </div>
+                    <ul class="highlight-feed" id="commentaryFeed">
+                        <li class="feed-item">🏟️ 32 nations locked in the starting gate!</li>
+                        <li class="feed-item">⭐ Click any marble or nation to cheer &amp; follow!</li>
+                    </ul>
+                </section>
+            </aside>
+        </main>
+
+        <!-- Bottom Shortcut Legend -->
+        <footer class="controls-footer">
+            <span><strong>Click Marble</strong> Cheer &amp; Track</span>
+            <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Powers</span>
+            <span><kbd>1</kbd>–<kbd>5</kbd> Chaos Deck</span>
+            <span><kbd>O</kbd> Auto Mode</span>
+            <span><kbd>K</kbd> Pause/Resume</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>Backspace</kbd> Stop</span>
+            <span><kbd>P</kbd> Full Game</span>
+            <span><kbd>G</kbd> 16:9 Full</span>
+            <span><kbd>V</kbd> 9:16 Shorts</span>
+            <span><kbd>T</kbd> Theme</span>
+            <span><kbd>M</kbd> Mute</span>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/countries.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

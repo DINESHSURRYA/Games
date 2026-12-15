@@ -23,7 +23,10 @@ class HighwayRenderer {
     }
 
     resize() {
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = this.canvas.getBoundingClientRect();
+        const cssScale = rect.width > 0 ? rect.width / ARENA_W : 1;
+        this.dpr = Math.min(3, Math.max(baseDpr, cssScale * baseDpr));
         this.canvas.width = Math.round(ARENA_W * this.dpr);
         this.canvas.height = Math.round(ARENA_H * this.dpr);
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -166,7 +169,7 @@ class HighwayRenderer {
         // Lane Dividers (scrolling at live road speed!)
         for (let l = 1; l < LANE_COUNT; l++) {
             const x = ROAD_LEFT + l * LANE_W;
-            if (state.mode === 'twoway' && l === 2) {
+            if (state.mode === 'twoway' && l === LANE_COUNT / 2) {
                 // Solid Double-Yellow Center Line separating Oncoming traffic!
                 ctx.strokeStyle = world.centerLine;
                 ctx.lineWidth = 3;
@@ -190,7 +193,7 @@ class HighwayRenderer {
         // Oncoming directional arrows subtly painted on left 2 lanes in Two-Way mode
         if (state.mode === 'twoway') {
             ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
-            for (let lane = 0; lane < 2; lane++) {
+            for (let lane = 0; lane < LANE_COUNT / 2; lane++) {
                 const lx = ROAD_LEFT + (lane + 0.5) * LANE_W;
                 const y = ((state.roadScroll * 3.2 + lane * 140) % (ARENA_H + 120)) - 60;
                 ctx.beginPath();
@@ -299,7 +302,8 @@ class HighwayRenderer {
     }
 
     drawRoadProp(ctx, p, world) {
-        const x = p.side < 0 ? 22 : ARENA_W - 22;
+        const propOffset = Math.max(18, Math.round(ROAD_LEFT * 0.48));
+        const x = p.side < 0 ? propOffset : ARENA_W - propOffset;
         ctx.save();
         ctx.translate(x, p.y);
         if (world.propKind === 'neonlamp') {

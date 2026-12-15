@@ -1,12 +1,17 @@
 // Mega Merge Drop — Custom 2D Sub-Stepped Rigid-Body Circle Physics Engine
 
-const ARENA_W = 440;
+let ARENA_W = 440;
 const ARENA_H = 600;
 const WALL_LEFT = 14;
-const WALL_RIGHT = ARENA_W - 14;
+let WALL_RIGHT = ARENA_W - 14;
 const FLOOR_Y = ARENA_H - 14;
 const DANGER_Y = 104;
 const SPAWN_Y = 46;
+
+function setMergeArenaWidth(width) {
+    ARENA_W = Math.max(440, Math.round(width || 440));
+    WALL_RIGHT = ARENA_W - WALL_LEFT;
+}
 
 class MergePhysics {
     constructor() {

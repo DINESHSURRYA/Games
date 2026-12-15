@@ -9,13 +9,15 @@ class NeonBallBlitzGame {
         // Persistent settings
         this.themeId = 'cyber';
         this.mode = 'endless'; // 'endless' | 'swarm' | 'bossrush'
-        this.layout = 'studio'; // 'studio' | 'shorts'
+        this.layout = 'studio'; // 'studio' | 'wide16x9' | 'solo' | 'shorts'
         this.muted = false;
         this.bestScores = { endless: 0, swarm: 0, bossrush: 0 };
         this.bestWaves = { endless: 1, swarm: 1, bossrush: 1 };
 
         // Turn & Volley State
         this.phase = 'aiming'; // 'aiming' | 'shooting' | 'descending' | 'perk_pick' | 'gameover'
+        this.isPaused = false;
+        this.isStopped = false;
         this.wave = 1;
         this.score = 0;
         this.newRecordHit = false;
@@ -54,15 +56,36 @@ class NeonBallBlitzGame {
         this.lastTs = 0;
         this.hitstop = 0;
 
+        // Auto-Play AI State & Full Showcase Auto-Director
+        this.autoPlay = false;
+        this.autoTargetAngle = -Math.PI / 2;
+        this.autoHasTarget = false;
+        this.autoDelayTimer = 0.3;
+        this.autoPerkTimer = 0;
+        this.autoRestartTimer = 0;
+        this.autoThemeTimer = 18;
+        this.autoModeTimer = 80;
+        this.autoPowerTimer = 11;
+        this.autoChaosTimer = 14;
+        this.autoSpeedTimer = 16;
+        this.autoPowerCycle = 0;
+        this.autoChaosCycle = 0;
+
         this.loadStorage();
         this.cacheDOM();
         this.bindEvents();
         this.applyTheme(this.themeId, false);
         this.applyLayout(this.layout, false);
+        this.updateAutoPlayUI();
         this.updateMuteUI();
         this.startNewRun(this.mode);
 
-        requestAnimationFrame((ts) => this.loop(ts));
+        this.bgLoop = new BackgroundRuntime.Loop(
+            (dt) => this.update(dt),
+            () => this.renderFrame(),
+            { fps: 60, maxStepDt: 0.045, substepDt: 1 / 60, maxCatchup: 1.25 }
+        );
+        this.bgLoop.start();
     }
 
     loadStorage() {
@@ -71,9 +94,10 @@ class NeonBallBlitzGame {
             if (raw) {
                 const d = JSON.parse(raw);
                 if (d.themeId && THEMES[d.themeId]) this.themeId = d.themeId;
-                if (d.layout === 'studio' || d.layout === 'shorts') this.layout = d.layout;
+                if (d.layout === 'studio' || d.layout === 'shorts' || d.layout === 'wide16x9' || d.layout === 'solo') this.layout = d.layout;
                 if (typeof d.muted === 'boolean') { this.muted = d.muted; sfx.setMuted(this.muted); }
                 if (d.bestScores) this.bestScores = { ...this.bestScores, ...d.bestScores };
+                if (typeof d.autoPlay === 'boolean') this.autoPlay = d.autoPlay;
                 if (d.bestWaves) this.bestWaves = { ...this.bestWaves, ...d.bestWaves };
             }
         } catch (e) { /* ignore */ }
@@ -86,6 +110,7 @@ class NeonBallBlitzGame {
                 layout: this.layout,
                 muted: this.muted,
                 bestScores: this.bestScores,
+                autoPlay: this.autoPlay,
                 bestWaves: this.bestWaves
             }));
         } catch (e) { /* ignore */ }
@@ -97,6 +122,30 @@ class NeonBallBlitzGame {
             themeTagline: document.getElementById('themeTagline'),
             themeBtnIcon: document.getElementById('themeBtnIcon'),
             themeBtnName: document.getElementById('themeBtnName'),
+            autoPlayBtn: document.getElementById('autoPlayBtn'),
+            autoBtnLabel: document.getElementById('autoBtnLabel'),
+            soloAutoBtn: document.getElementById('soloAutoBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            pauseBtnIcon: document.getElementById('pauseBtnIcon'),
+            pauseBtnLabel: document.getElementById('pauseBtnLabel'),
+            stopBtn: document.getElementById('stopBtn'),
+            soloPauseBtn: document.getElementById('soloPauseBtn'),
+            soloStopBtn: document.getElementById('soloStopBtn'),
+            pauseOverlay: document.getElementById('pauseOverlay'),
+            pauseOverlayEmoji: document.getElementById('pauseOverlayEmoji'),
+            pauseOverlayTitle: document.getElementById('pauseOverlayTitle'),
+            pauseOverlaySub: document.getElementById('pauseOverlaySub'),
+            resumeOverlayBtn: document.getElementById('resumeOverlayBtn'),
+            restartOverlayBtn: document.getElementById('restartOverlayBtn'),
+            stopOverlayBtn: document.getElementById('stopOverlayBtn'),
+            soloToggleBtn: document.getElementById('soloToggleBtn'),
+            soloBtnLabel: document.getElementById('soloBtnLabel'),
+            soloExitBtn: document.getElementById('soloExitBtn'),
+            soloWaveVal: document.getElementById('soloWaveVal'),
+            soloScoreVal: document.getElementById('soloScoreVal'),
+            soloBallsVal: document.getElementById('soloBallsVal'),
+            wideToggleBtn: document.getElementById('wideToggleBtn'),
+            wideBtnLabel: document.getElementById('wideBtnLabel'),
             shortsToggleBtn: document.getElementById('shortsToggleBtn'),
             shortsBtnLabel: document.getElementById('shortsBtnLabel'),
             muteBtn: document.getElementById('muteBtn'),
@@ -166,13 +215,14 @@ class NeonBallBlitzGame {
         };
 
         this.canvas.addEventListener('pointermove', (e) => {
-            if (this.phase !== 'aiming') return;
+            if (this.phase !== 'aiming' || this.isPaused || this.isStopped) return;
             aimToward(toCanvas(e.clientX, e.clientY));
         });
 
         this.canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             sfx.unlock();
+            if (this.isPaused || this.isStopped) return;
             if (this.phase === 'aiming') {
                 aimToward(toCanvas(e.clientX, e.clientY));
                 this.launchVolley();
@@ -192,7 +242,29 @@ class NeonBallBlitzGame {
         // Header actions
         document.getElementById('themeCycleBtn').addEventListener('click', () => this.cycleTheme());
         document.getElementById('sqThemeBtn').addEventListener('click', () => this.cycleTheme());
-        this.el.shortsToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true));
+        this.el.autoPlayBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.soloAutoBtn.addEventListener('click', () => this.toggleAutoPlay());
+        this.el.pauseBtn.addEventListener('click', () => { sfx.unlock(); this.togglePause(); });
+        this.el.soloPauseBtn.addEventListener('click', () => { sfx.unlock(); this.togglePause(); });
+        this.el.stopBtn.addEventListener('click', () => { sfx.unlock(); this.stopGame(); });
+        this.el.soloStopBtn.addEventListener('click', () => { sfx.unlock(); this.stopGame(); });
+        this.el.resumeOverlayBtn.addEventListener('click', () => { sfx.unlock(); this.resumeGame(); });
+        this.el.restartOverlayBtn.addEventListener('click', () => { sfx.unlock(); this.restartGame(); });
+        this.el.stopOverlayBtn.addEventListener('click', () => { sfx.unlock(); this.stopGame(); });
+        this.el.soloToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true));
+        this.el.soloExitBtn.addEventListener('click', () => this.applyLayout('studio', true));
+        document.getElementById('soloRestartBtn').addEventListener('click', () => this.startNewRun(this.mode));
+        document.getElementById('soloFsBtn').addEventListener('click', () => this.toggleFullscreen());
+        document.getElementById('soloSpeedBtn').addEventListener('click', () => this.cycleSpeed());
+        document.getElementById('soloThemeBtn').addEventListener('click', () => this.cycleTheme());
+        document.querySelectorAll('[data-solo-mode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                sfx.unlock();
+                this.startNewRun(btn.dataset.soloMode);
+            });
+        });
+        this.el.wideToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true));
+        this.el.shortsToggleBtn.addEventListener('click', () => this.applyLayout(this.layout === 'shorts' ? 'studio' : 'shorts', true));
         this.el.muteBtn.addEventListener('click', () => this.toggleMute());
         document.getElementById('restartTopBtn').addEventListener('click', () => this.startNewRun(this.mode));
         document.getElementById('playAgainBtn').addEventListener('click', () => this.startNewRun(this.mode));
@@ -230,16 +302,26 @@ class NeonBallBlitzGame {
                 case 'Space':
                 case 'Enter':
                     e.preventDefault();
-                    if (this.phase === 'aiming') this.launchVolley();
+                    if (this.isPaused || this.isStopped) this.resumeGame();
+                    else if (this.phase === 'aiming') this.launchVolley();
                     else if (this.phase === 'shooting') this.recallBalls();
                     else if (this.phase === 'gameover') this.startNewRun(this.mode);
                     break;
+                case 'KeyK': this.togglePause(); break;
+                case 'Backspace': e.preventDefault(); this.stopGame(); break;
                 case 'KeyS': this.cycleSpeed(); break;
                 case 'KeyQ': this.usePower('nuke'); break;
                 case 'KeyW': this.usePower('doubleVolley'); break;
                 case 'KeyE': this.usePower('plasma'); break;
                 case 'KeyR': this.startNewRun(this.mode); break;
-                case 'KeyV': this.applyLayout(this.layout === 'studio' ? 'shorts' : 'studio', true); break;
+                case 'KeyO': this.toggleAutoPlay(); break;
+                case 'KeyP': this.applyLayout(this.layout === 'solo' ? 'studio' : 'solo', true); break;
+                case 'Escape':
+                    if (this.isPaused) this.resumeGame();
+                    else if (this.layout === 'solo') this.applyLayout('studio', true);
+                    break;
+                case 'KeyG': this.applyLayout(this.layout === 'wide16x9' ? 'studio' : 'wide16x9', true); break;
+                case 'KeyV': this.cycleLayout(); break;
                 case 'KeyT': this.cycleTheme(); break;
                 case 'KeyM': this.toggleMute(); break;
                 case 'KeyF': this.toggleFullscreen(); break;
@@ -256,7 +338,13 @@ class NeonBallBlitzGame {
             if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keysHeld.right = false;
         });
 
-        window.addEventListener('resize', () => this.renderer.resize());
+        window.addEventListener('blur', () => {
+            this.keysHeld.left = false;
+            this.keysHeld.right = false;
+        });
+
+        window.addEventListener('resize', () => this.syncViewportGeometry());
+        document.addEventListener('fullscreenchange', () => setTimeout(() => this.syncViewportGeometry(), 60));
     }
 
     startNewRun(mode) {
@@ -264,11 +352,16 @@ class NeonBallBlitzGame {
         document.querySelectorAll('.mode-pill').forEach((p) => {
             p.classList.toggle('active', p.dataset.mode === this.mode);
         });
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => {
+            p.classList.toggle('active', p.dataset.soloMode === this.mode);
+        });
 
         this.engine.reset();
         this.renderer.clearFX();
 
         this.phase = 'aiming';
+        this.isPaused = false;
+        this.isStopped = false;
         this.wave = 1;
         this.score = 0;
         this.newRecordHit = false;
@@ -302,6 +395,8 @@ class NeonBallBlitzGame {
 
         this.el.perkOverlay.classList.add('hidden');
         this.el.gameOverOverlay.classList.add('hidden');
+        this.el.pauseOverlay.classList.add('hidden');
+        this.updatePauseStopUI();
         this.el.comboPill.classList.add('hidden');
         this.el.recallBtn.classList.add('hidden');
         this.el.speedToggleBtn.textContent = '⚡ 1X';
@@ -332,7 +427,7 @@ class NeonBallBlitzGame {
     }
 
     launchVolley() {
-        if (this.phase !== 'aiming') return;
+        if (this.phase !== 'aiming' || this.isPaused || this.isStopped) return;
         this.phase = 'shooting';
         this.launchAngle = this.aimAngle;
         this.ballsToLaunch = this.getEffectiveVolleyCount();
@@ -595,6 +690,7 @@ class NeonBallBlitzGame {
 
     openPerkPicker() {
         this.phase = 'perk_pick';
+        this.autoPerkTimer = 0.85;
         sfx.playPerkSelect();
 
         // Pick 3 unique random perks
@@ -638,7 +734,7 @@ class NeonBallBlitzGame {
     // TACTICAL POWER-UPS [Q/W/E] & STREAMER CHAOS DECK [1-5]
     // =========================================================================
     usePower(type) {
-        if (this.phase === 'gameover' || this.phase === 'perk_pick') return;
+        if (this.phase === 'gameover' || this.phase === 'perk_pick' || this.isPaused || this.isStopped) return;
         if ((this.powers[type] || 0) <= 0) {
             this.renderer.spawnFloatingText(ARENA_W / 2, 240, 'No charges left — Pick Tactical Refill!', '#94a3b8', 0.85);
             return;
@@ -682,7 +778,7 @@ class NeonBallBlitzGame {
     }
 
     triggerChaos(type) {
-        if (this.phase === 'gameover' || this.phase === 'perk_pick') return;
+        if (this.phase === 'gameover' || this.phase === 'perk_pick' || this.isPaused || this.isStopped) return;
 
         if (type === 'ballstorm') {
             this.ballCount += 10;
@@ -740,14 +836,9 @@ class NeonBallBlitzGame {
     }
 
     // =========================================================================
-    // MAIN GAME LOOP
+    // MAIN GAME LOOP (Background-Safe Dual-Clock)
     // =========================================================================
-    loop(ts) {
-        if (!this.lastTs) this.lastTs = ts;
-        const dt = Math.min(0.045, (ts - this.lastTs) / 1000);
-        this.lastTs = ts;
-
-        this.update(dt);
+    renderFrame() {
         this.renderer.render({
             themeId: this.themeId,
             phase: this.phase,
@@ -765,15 +856,45 @@ class NeonBallBlitzGame {
             dangerRow: this.engine.hasDangerRow(),
             freezeTurns: this.freezeTurns
         });
-
-        requestAnimationFrame((next) => this.loop(next));
     }
 
     update(dt) {
+        if (this.isPaused || this.isStopped) return;
         this.renderer.updateFX(dt);
 
         if (this.hitstop > 0) {
             this.hitstop = Math.max(0, this.hitstop - dt);
+            return;
+        }
+
+        if (this.phase === 'gameover') {
+            if (this.autoPlay) {
+                this.autoRestartTimer -= dt;
+                if (this.autoRestartTimer <= 0) {
+                    const modes = ['endless', 'swarm', 'bossrush'];
+                    const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+                    this.cycleTheme();
+                    this.resetAutoDirectorTimers(false);
+                    this.startNewRun(nextMode);
+                }
+            }
+            return;
+        }
+
+        if (this.autoPlay && (this.phase === 'aiming' || this.phase === 'shooting')) {
+            if (this.stepAutoDirector(dt)) return;
+        }
+
+        if (this.phase === 'perk_pick') {
+            if (this.autoPlay) {
+                this.autoPerkTimer -= dt;
+                if (this.autoPerkTimer <= 0) {
+                    const btns = this.el.perkCardsContainer.querySelectorAll('.perk-choice-btn');
+                    if (btns.length > 0) {
+                        btns[Math.floor(Math.random() * btns.length)].click();
+                    }
+                }
+            }
             return;
         }
 
@@ -782,6 +903,8 @@ class NeonBallBlitzGame {
                 const delta = (this.keysHeld.right ? 1 : -1) * 1.45 * dt;
                 this.aimAngle = Math.max(-Math.PI + 0.17, Math.min(-0.17, this.aimAngle + delta));
                 this.recomputeAimPreview();
+            } else if (this.autoPlay) {
+                this.stepAutoPlayAim(dt);
             }
             return;
         }
@@ -799,6 +922,9 @@ class NeonBallBlitzGame {
 
         if (this.phase === 'shooting') {
             this.volleyElapsed += dt;
+            if (this.autoPlay && this.volleyElapsed > 11.5 && this.ballsToLaunch === 0) {
+                this.recallBalls();
+            }
 
             // Gentle auto-speedup if a wild volley runs longer than 6 seconds
             const effectiveSpeed = this.volleyElapsed > 7 ? Math.max(this.speedMult, 3)
@@ -865,6 +991,7 @@ class NeonBallBlitzGame {
 
     triggerGameOver() {
         this.phase = 'gameover';
+        this.autoRestartTimer = 2.4;
         sfx.playGameOver();
         this.renderer.addShake(14);
 
@@ -888,6 +1015,11 @@ class NeonBallBlitzGame {
         this.el.scoreValue.textContent = this.score.toLocaleString();
         this.el.bestScoreValue.textContent = (this.bestScores[this.mode] || 0).toLocaleString();
         this.el.volleyBallsValue.textContent = `×${this.getEffectiveVolleyCount()}`;
+        if (this.el.soloWaveVal) {
+            this.el.soloWaveVal.textContent = this.wave;
+            this.el.soloScoreVal.textContent = this.score.toLocaleString();
+            this.el.soloBallsVal.textContent = `×${this.getEffectiveVolleyCount()}`;
+        }
 
         const perkInterval = this.mode === 'bossrush' ? 3 : 4;
         const nextPerkWave = Math.ceil((this.wave + 1) / perkInterval) * perkInterval;
@@ -948,12 +1080,354 @@ class NeonBallBlitzGame {
         if (persist) this.saveStorage();
     }
 
+    // =========================================================================
+    // PAUSE / RESUME / RESTART / STOP SESSION CONTROLS
+    // =========================================================================
+    pauseGame() {
+        if (this.phase === 'gameover' || this.isStopped || this.isPaused) return;
+        this.isPaused = true;
+        this.keysHeld.left = false;
+        this.keysHeld.right = false;
+        this.updatePauseStopUI();
+        this.pushFeed('⏸️ Game Paused.');
+    }
+
+    resumeGame() {
+        if (this.isStopped) {
+            this.startNewRun(this.mode);
+            return;
+        }
+        if (!this.isPaused) return;
+        this.isPaused = false;
+        this.updatePauseStopUI();
+        this.pushFeed('▶️ Game Resumed!');
+    }
+
+    togglePause() {
+        if (this.isStopped) {
+            this.resumeGame();
+            return;
+        }
+        if (this.phase === 'gameover') return;
+        if (this.isPaused) this.resumeGame();
+        else this.pauseGame();
+    }
+
+    restartGame() {
+        this.startNewRun(this.mode);
+    }
+
+    stopGame() {
+        if (this.autoPlay) {
+            this.toggleAutoPlay(false);
+        }
+        this.isPaused = false;
+        this.isStopped = true;
+        this.keysHeld.left = false;
+        this.keysHeld.right = false;
+        this.engine.reset();
+        this.renderer.clearFX();
+        this.ballsToLaunch = 0;
+        this.doubleVolleyActive = false;
+        this.plasmaActive = false;
+        this.el.perkOverlay.classList.add('hidden');
+        this.el.gameOverOverlay.classList.add('hidden');
+        this.el.comboPill.classList.add('hidden');
+        this.el.recallBtn.classList.add('hidden');
+        this.el.dangerPill.classList.add('hidden');
+        this.el.canvasFrame.classList.remove('danger-glow', 'plasma-glow');
+        this.el.volleyStatus.textContent = '⏹️ STOPPED — Click Resume/Play or Restart';
+        this.updatePauseStopUI();
+        this.pushFeed('⏹️ Game Stopped — click Resume/Play or Restart anytime.');
+    }
+
+    updatePauseStopUI() {
+        const frozen = this.isPaused || this.isStopped;
+        if (this.el.pauseBtn) {
+            this.el.pauseBtn.classList.toggle('active', frozen);
+            this.el.pauseBtnIcon.textContent = frozen ? '▶️' : '⏸️';
+            this.el.pauseBtnLabel.textContent = this.isStopped ? 'Play' : (this.isPaused ? 'Resume' : 'Pause');
+        }
+        if (this.el.soloPauseBtn) {
+            this.el.soloPauseBtn.classList.toggle('active', frozen);
+            this.el.soloPauseBtn.textContent = frozen ? '▶️' : '⏸️';
+            this.el.soloPauseBtn.title = this.isStopped ? 'Start New Run [K]' : (this.isPaused ? 'Resume [K]' : 'Pause [K]');
+        }
+        if (this.el.stopBtn) {
+            this.el.stopBtn.classList.toggle('active', this.isStopped);
+        }
+        if (this.el.pauseOverlay) {
+            this.el.pauseOverlay.classList.toggle('hidden', !frozen);
+            if (this.isStopped) {
+                this.el.pauseOverlayEmoji.textContent = '⏹️';
+                this.el.pauseOverlayTitle.textContent = 'GAME STOPPED';
+                this.el.pauseOverlaySub.textContent = 'Session and Auto Mode stopped cleanly.';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ START NEW RUN <kbd>Space</kbd>';
+                this.el.stopOverlayBtn.style.display = 'none';
+            } else if (this.isPaused) {
+                this.el.pauseOverlayEmoji.textContent = '⏸️';
+                this.el.pauseOverlayTitle.textContent = 'GAME PAUSED';
+                this.el.pauseOverlaySub.textContent = 'Volley frozen — resume right where you left off!';
+                this.el.resumeOverlayBtn.innerHTML = '▶️ RESUME <kbd>K</kbd>';
+                this.el.stopOverlayBtn.style.display = '';
+            }
+        }
+    }
+
+    // =========================================================================
+    // AUTO-PLAY AI (Full Showcase Director: Themes, Modes, Speed, Powers & Chaos!)
+    // =========================================================================
+    resetAutoDirectorTimers(quickStart = false) {
+        this.autoThemeTimer = quickStart ? 12 : 22 + Math.random() * 8;
+        this.autoModeTimer = quickStart ? 60 : 78 + Math.random() * 16;
+        this.autoPowerTimer = quickStart ? 7 : 12 + Math.random() * 6;
+        this.autoChaosTimer = quickStart ? 10 : 15 + Math.random() * 7;
+        this.autoSpeedTimer = quickStart ? 9 : 16 + Math.random() * 6;
+    }
+
+    toggleAutoPlay(forceState) {
+        this.autoPlay = typeof forceState === 'boolean' ? forceState : !this.autoPlay;
+        this.autoHasTarget = false;
+        this.autoDelayTimer = 0.25;
+        this.autoPerkTimer = 0.6;
+        this.autoRestartTimer = 0.5;
+        this.updateAutoPlayUI();
+        this.saveStorage();
+        if (this.autoPlay) {
+            if (this.isStopped) this.startNewRun(this.mode);
+            else if (this.isPaused) this.resumeGame();
+            this.resetAutoDirectorTimers(true);
+            this.pushFeed('🤖 AUTO MODE ON — Auto-cycling themes, modes, speed, powers & chaos!', true);
+            this.renderer.spawnFloatingText(ARENA_W / 2, 190, '🤖 FULL AUTO MODE ON!', '#00f5d4', 1.15);
+        } else {
+            this.pushFeed('🎮 Manual Control Restored!');
+        }
+    }
+
+    stepAutoDirector(dt) {
+        // 1. Auto-cycle visual theme
+        this.autoThemeTimer -= dt;
+        if (this.autoThemeTimer <= 0) {
+            this.autoThemeTimer = 22 + Math.random() * 8;
+            this.cycleTheme();
+            const t = THEMES[this.themeId];
+            this.renderer.spawnFloatingText(ARENA_W / 2, 165, `${t.icon} THEME: ${t.name.toUpperCase()}`, '#38bdf8', 1.12);
+            this.pushFeed(`🤖 Auto Theme → ${t.icon} ${t.name}!`);
+        }
+
+        // 2. Auto-cycle volley speed (1X / 2X / 3X)
+        this.autoSpeedTimer -= dt;
+        if (this.autoSpeedTimer <= 0) {
+            this.autoSpeedTimer = 16 + Math.random() * 6;
+            this.cycleSpeed();
+            this.renderer.spawnFloatingText(ARENA_W / 2, 220, `⚡ AUTO SPEED: ${this.speedMult}X`, '#facc15', 1.0);
+        }
+
+        // 3. Auto-trigger Tactical Powers (2X Volley, Plasma 2X, Row Nuke)
+        this.autoPowerTimer -= dt;
+        if (this.autoPowerTimer <= 0 && this.engine.bricks.length > 0) {
+            this.autoPowerTimer = 13 + Math.random() * 6;
+            const order = ['doubleVolley', 'plasma', 'nuke'];
+            let fired = false;
+            for (let i = 0; i < order.length; i++) {
+                const p = order[(this.autoPowerCycle + i) % order.length];
+                if ((this.powers[p] || 0) <= 0) continue;
+                if (p === 'doubleVolley' && (this.phase !== 'aiming' || this.doubleVolleyActive)) continue;
+                if (p === 'plasma' && this.plasmaActive) continue;
+                this.autoPowerCycle = (this.autoPowerCycle + i + 1) % order.length;
+                this.usePower(p);
+                fired = true;
+                break;
+            }
+            if (!fired && this.powers.nuke <= 0 && this.powers.doubleVolley <= 0 && this.powers.plasma <= 0) {
+                const refillKey = order[Math.floor(Math.random() * order.length)];
+                this.powers[refillKey]++;
+                this.pushFeed('🤖 Auto Tactical Refill: +1 Power Charge!');
+                this.syncHUD();
+            }
+        }
+
+        // 4. Auto-trigger Streamer Chaos Deck (+10 Balls, Meteors, Freeze, Sweep, Treasure Boss)
+        this.autoChaosTimer -= dt;
+        if (this.autoChaosTimer <= 0 && this.engine.bricks.length > 0) {
+            this.autoChaosTimer = 15 + Math.random() * 7;
+            const chaosList = ['meteors', 'sweep', 'freeze', 'ballstorm', 'miniboss'];
+            let pick = chaosList[this.autoChaosCycle % chaosList.length];
+            this.autoChaosCycle++;
+            // If board is in danger, prefer clearing/freezing chaos over spawning a boss
+            if (this.engine.hasDangerRow() && pick === 'miniboss') pick = 'sweep';
+            this.triggerChaos(pick);
+        }
+
+        // 5. Auto-rotate Game Modes cleanly between volleys (Endless -> 25-Ball Swarm -> Boss Rush)
+        this.autoModeTimer -= dt;
+        if (this.autoModeTimer <= 0 && this.phase === 'aiming') {
+            const modes = ['endless', 'swarm', 'bossrush'];
+            const nextMode = modes[(modes.indexOf(this.mode) + 1) % modes.length];
+            this.cycleTheme();
+            this.resetAutoDirectorTimers(false);
+            this.startNewRun(nextMode);
+            this.renderer.spawnFloatingText(ARENA_W / 2, 185, `🤖 AUTO MODE: ${nextMode.toUpperCase()}!`, '#facc15', 1.18);
+            return true;
+        }
+        return false;
+    }
+
+    updateAutoPlayUI() {
+        if (this.el.autoPlayBtn) {
+            this.el.autoPlayBtn.classList.toggle('active', this.autoPlay);
+            this.el.autoBtnLabel.textContent = this.autoPlay ? 'Auto: ON' : 'Auto Play';
+        }
+        if (this.el.soloAutoBtn) {
+            this.el.soloAutoBtn.classList.toggle('active', this.autoPlay);
+            this.el.soloAutoBtn.textContent = this.autoPlay ? '🤖 Auto: ON' : '🤖 Auto: OFF';
+        }
+    }
+
+    chooseBestAutoAngle() {
+        // Scan both left and right sides evenly for direct & wall-bank ricochet shots!
+        const minAng = -Math.PI + 0.22;
+        const maxAng = -0.22;
+        const samples = 26;
+        let bestAng = -Math.PI / 2;
+        let bestScore = -Infinity;
+
+        const pointToSegDist = (px, py, x1, y1, x2, y2) => {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq < 1e-4) return Math.hypot(px - x1, py - y1);
+            const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        };
+
+        for (let i = 0; i <= samples; i++) {
+            const ang = minAng + (maxAng - minAng) * (i / samples);
+            const pts = this.engine.predictAim(this.launchX, LAUNCH_Y, ang, 1);
+            let score = 0;
+
+            for (let s = 0; s < pts.length - 1; s++) {
+                const p1 = pts[s];
+                const p2 = pts[s + 1];
+
+                // Reward hitting lowest (most dangerous) bricks and 2x2 bosses
+                for (const b of this.engine.bricks) {
+                    if (b.hp <= 0) continue;
+                    const cx = b.x + b.w / 2;
+                    const cy = b.y + b.h / 2;
+                    const d = pointToSegDist(cx, cy, p1.x, p1.y, p2.x, p2.y);
+                    const rad = Math.max(b.w, b.h) * 0.56;
+                    if (d < rad) {
+                        const dangerWeight = (b.row + b.spanR) * 28 + (b.row + b.spanR >= 7 ? 240 : 0);
+                        score += dangerWeight + (b.kind === 'boss' ? 140 : 35);
+                    }
+                }
+
+                // Reward collecting +1 Ball and triggering Bomb/Laser nodes
+                for (const n of this.engine.nodes) {
+                    const d = pointToSegDist(n.x, n.y, p1.x, p1.y, p2.x, p2.y);
+                    if (d < 22) {
+                        score += n.kind === 'ball' ? 120 : 165;
+                    }
+                }
+            }
+
+            // Slight bonus for angled bank shots that bounce into top corners
+            if (pts.length >= 3) score += 24;
+            score += (Math.random() - 0.5) * 14;
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestAng = ang;
+            }
+        }
+        return bestAng;
+    }
+
+    stepAutoPlayAim(dt) {
+        if (!this.autoHasTarget) {
+            // Trigger tactical powers when bricks reach danger row!
+            if (this.engine.hasDangerRow()) {
+                if (this.powers.nuke > 0) {
+                    this.usePower('nuke');
+                    return;
+                } else if (this.powers.doubleVolley > 0 && !this.doubleVolleyActive) {
+                    this.usePower('doubleVolley');
+                } else if (this.powers.plasma > 0 && !this.plasmaActive) {
+                    this.usePower('plasma');
+                }
+            }
+            this.autoTargetAngle = this.chooseBestAutoAngle();
+            this.autoHasTarget = true;
+            this.autoDelayTimer = 0.22;
+        }
+
+        const diff = this.autoTargetAngle - this.aimAngle;
+        if (Math.abs(diff) > 0.03) {
+            const step = Math.sign(diff) * Math.min(Math.abs(diff), 2.8 * dt);
+            this.aimAngle = Math.max(-Math.PI + 0.17, Math.min(-0.17, this.aimAngle + step));
+            this.recomputeAimPreview();
+        } else {
+            this.aimAngle = this.autoTargetAngle;
+            this.recomputeAimPreview();
+            this.autoDelayTimer -= dt;
+            if (this.autoDelayTimer <= 0) {
+                this.autoHasTarget = false;
+                this.launchVolley();
+            }
+        }
+    }
+
+    syncViewportGeometry() {
+        const prevW = ARENA_W;
+        const prevCols = COLS;
+        const targetW = this.layout === 'solo'
+            ? Math.max(440, Math.round(ARENA_H * (window.innerWidth / Math.max(1, window.innerHeight))))
+            : 440;
+        setBlitzArenaWidth(targetW);
+
+        if (prevW > 0 && ARENA_W !== prevW) {
+            const ratio = (ARENA_W - BOARD_PAD_X * 2) / Math.max(1, prevW - BOARD_PAD_X * 2);
+            this.launchX = Math.max(BOARD_PAD_X + 18, Math.min(ARENA_W - BOARD_PAD_X - 18, BOARD_PAD_X + (this.launchX - BOARD_PAD_X) * ratio));
+            if (this.nextLaunchX !== null) {
+                this.nextLaunchX = Math.max(BOARD_PAD_X + 18, Math.min(ARENA_W - BOARD_PAD_X - 18, BOARD_PAD_X + (this.nextLaunchX - BOARD_PAD_X) * ratio));
+            }
+            if (COLS !== prevCols) {
+                for (const b of this.engine.bricks) {
+                    const maxCol = Math.max(0, COLS - b.spanC);
+                    b.col = Math.min(maxCol, Math.max(0, Math.round(b.col * (COLS / prevCols))));
+                }
+                for (const n of this.engine.nodes) {
+                    n.col = Math.min(COLS - 1, Math.max(0, Math.round(n.col * (COLS / prevCols))));
+                }
+                this.engine.syncPositions();
+            }
+            for (const ball of this.engine.balls) {
+                ball.x = Math.max(BOARD_PAD_X + BALL_R, Math.min(ARENA_W - BOARD_PAD_X - BALL_R, BOARD_PAD_X + (ball.x - BOARD_PAD_X) * ratio));
+            }
+            if (this.phase === 'aiming') this.recomputeAimPreview();
+        }
+        this.renderer.resize();
+    }
+
+    cycleLayout() {
+        const order = ['studio', 'wide16x9', 'solo', 'shorts'];
+        const next = order[(order.indexOf(this.layout) + 1) % order.length];
+        this.applyLayout(next, true);
+    }
+
     applyLayout(layout, persist = true) {
-        this.layout = layout === 'shorts' ? 'shorts' : 'studio';
+        this.layout = (layout === 'shorts' || layout === 'wide16x9' || layout === 'solo') ? layout : 'studio';
         document.body.dataset.layout = this.layout;
+        this.el.soloToggleBtn.classList.toggle('active', this.layout === 'solo');
+        this.el.soloBtnLabel.textContent = this.layout === 'solo' ? 'Studio' : 'Full Game';
+        document.querySelectorAll('[data-solo-mode]').forEach((p) => p.classList.toggle('active', p.dataset.soloMode === this.mode));
+        this.el.wideToggleBtn.classList.toggle('active', this.layout === 'wide16x9');
+        this.el.wideBtnLabel.textContent = this.layout === 'wide16x9' ? 'Studio' : '16:9 Full';
         this.el.shortsToggleBtn.classList.toggle('active', this.layout === 'shorts');
-        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? '16:9 Studio' : '9:16 Shorts';
-        setTimeout(() => this.renderer.resize(), 40);
+        this.el.shortsBtnLabel.textContent = this.layout === 'shorts' ? 'Studio' : '9:16 Shorts';
+        this.syncViewportGeometry();
+        setTimeout(() => this.syncViewportGeometry(), 50);
         if (persist) this.saveStorage();
     }
 

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MESSI vs RONALDO CLASH — Full-Screen 1v1 GOAT Football</title>
+    <meta name="description" content="Full-screen Messi vs Ronaldo 1v1 Stadium Football, Penalty & Free-Kick Shootouts, 2P Local Duels, and Auto-Play Both Sides AI Battles!">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-stadium="clasico">
+    <!-- 100% FULL-SCREEN STADIUM CANVAS -->
+    <canvas id="gameCanvas" class="fullscreen-canvas"></canvas>
+
+    <!-- FLOATING TOP BROADCAST HUD (Zero sidebars — entire screen is the pitch!) -->
+    <header class="hud-top">
+        <!-- Top-Left: Quick Mode Pills -->
+        <div class="hud-cluster mode-pills" role="tablist" aria-label="Game Mode">
+            <button class="mode-pill active" data-mode="match" title="90s 1v1 Match vs AI">
+                <span>⚽</span> 1v1
+            </button>
+            <button class="mode-pill" data-mode="shootout" title="5-Round Penalty & Free-Kick Shootout">
+                <span>🎯</span> Shootout
+            </button>
+            <button class="mode-pill" data-mode="versus" title="2-Player Local Keyboard VS">
+                <span>👥</span> 2P
+            </button>
+            <button class="mode-pill auto-pill" data-mode="auto" title="Full Auto Mode: Auto Stadiums, Match/Shootout, Chaos, Shields & Sides [B]">
+                <span>🤖</span> Auto Both
+            </button>
+        </div>
+
+        <!-- Top-Center: TV Broadcast Scorebug + Dual Ultimate Bars -->
+        <div class="scorebug-wrap">
+            <div class="scorebug">
+                <div class="sb-side messi-side" id="sbLeftBox">
+                    <img src="messi.jpg" alt="Left Legend" class="sb-avatar" id="sbLeftImg">
+                    <div class="sb-meta">
+                        <span class="sb-name" id="sbLeftName">MESSI</span>
+                        <span class="sb-role" id="sbLeftRole">YOU</span>
+                    </div>
+                    <strong class="sb-score" id="sbLeftScore">0</strong>
+                </div>
+
+                <div class="sb-center">
+                    <span class="sb-mode-tag" id="sbModeTag">1v1</span>
+                    <strong class="sb-clock" id="sbClock">01:30</strong>
+                </div>
+
+                <div class="sb-side ronaldo-side" id="sbRightBox">
+                    <strong class="sb-score" id="sbRightScore">0</strong>
+                    <div class="sb-meta right">
+                        <span class="sb-name" id="sbRightName">RONALDO</span>
+                        <span class="sb-role" id="sbRightRole">AI PRO</span>
+                    </div>
+                    <img src="ronaldo.jpg" alt="Right Legend" class="sb-avatar" id="sbRightImg">
+                </div>
+            </div>
+
+            <!-- Dual Compact Ultimate Bars -->
+            <div class="dual-ult-row">
+                <div class="mini-ult left-ult" id="leftUltBox">
+                    <div class="mini-ult-track">
+                        <div class="mini-ult-fill" id="leftUltFill" style="width: 35%"></div>
+                    </div>
+                    <span class="mini-ult-lbl" id="leftUltLabel">✨ 35%</span>
+                </div>
+                <div class="mini-ult right-ult" id="rightUltBox">
+                    <span class="mini-ult-lbl" id="rightUltLabel">🔥 35%</span>
+                    <div class="mini-ult-track">
+                        <div class="mini-ult-fill" id="rightUltFill" style="width: 35%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top-Right: Compact Stadium & Control Tools -->
+        <div class="hud-cluster tool-bar">
+            <button class="tool-btn" id="swapLegendBtn" title="Swap Messi ↔ Ronaldo [X]">⇄ <span class="hide-sm">Swap</span></button>
+            <button class="tool-btn" id="stadiumCycleBtn" title="Switch Stadium [T]">
+                <span id="stadiumBtnIcon">🏟️</span>
+                <span class="hide-sm" id="stadiumBtnName">El Clásico</span>
+            </button>
+            <button class="tool-btn icon-only" id="muteBtn" title="Mute / Unmute [M]">🔊</button>
+            <button class="tool-btn pause-btn" id="pauseTopBtn" title="Pause / Resume Match [K]">
+                <span id="pauseBtnIcon">⏸️</span> <span class="hide-sm" id="pauseBtnLabel">Pause</span>
+            </button>
+            <button class="tool-btn stop-btn" id="stopTopBtn" title="Stop Match & Auto Mode [Backspace]">
+                <span>⏹️</span> <span class="hide-sm">Stop</span>
+            </button>
+            <button class="tool-btn icon-only" id="restartTopBtn" title="Restart Match [R]">🔄</button>
+            <button class="tool-btn icon-only" id="fullscreenBtn" title="Browser Fullscreen [F]">⛶</button>
+            <button class="tool-btn menu-btn" id="menuToggleBtn" title="Match Settings, Difficulty & Commentary">⚙️ <span class="hide-sm">Menu</span></button>
+        </div>
+    </header>
+
+    <!-- Active Chaos Floating Pill (only visible when chaos is running) -->
+    <div class="chaos-active-pill hidden" id="chaosActivePill">⚽ 3-BALL!</div>
+
+    <!-- FLOATING BOTTOM MINI DOCK (Skills + Quick Chaos Deck + GOAT Tally) -->
+    <footer class="hud-bottom">
+        <!-- Left: Tactical Skills -->
+        <div class="dock-cluster">
+            <button class="dock-btn" id="shootDockBtn" title="Shoot / Fire 100% Ultimate [Space]">
+                ⚽ Shoot/Ult <kbd>Space</kbd>
+            </button>
+            <button class="dock-btn" id="dashSkillBtn" title="Skill Dash [Q]">
+                💨 Dash <span class="dock-badge" id="dashStatusBadge">RDY</span>
+            </button>
+            <button class="dock-btn" id="shieldSkillBtn" title="Energy Goal Shield / Power Strike [E]">
+                🛡️ Shield <span class="dock-badge" id="shieldStatusBadge">2</span>
+            </button>
+        </div>
+
+        <!-- Center: Streamer Chaos Deck 1-5 -->
+        <div class="dock-cluster chaos-dock">
+            <button class="dock-btn chaos-mini" data-chaos="multiball" title="3-Ball Madness [1]">⚽ 3-Ball <kbd>1</kbd></button>
+            <button class="dock-btn chaos-mini" data-chaos="giant_goals" title="Giant Goals [2]">🥅 Big <kbd>2</kbd></button>
+            <button class="dock-btn chaos-mini" data-chaos="tornado" title="Pitch Tornado [3]">🌪️ Spin <kbd>3</kbd></button>
+            <button class="dock-btn chaos-mini" data-chaos="full_ult" title="Instant 100% Ultimates [4]">⚡ Ult <kbd>4</kbd></button>
+            <button class="dock-btn chaos-mini" data-chaos="ice_pitch" title="Turbo Ice Pitch [5]">❄️ Ice <kbd>5</kbd></button>
+        </div>
+
+        <!-- Right: All-Time GOAT Tally + Quick Auto Toggle -->
+        <div class="dock-cluster">
+            <div class="mini-tally" title="All-Time GOAT Session Wins">
+                <span class="mt-m">🔵 <b id="tallyMessiMini">0</b></span>
+                <span class="mt-sep">-</span>
+                <span class="mt-r"><b id="tallyRonaldoMini">0</b> 🔴</span>
+            </div>
+            <button class="dock-btn auto-dock-btn" id="autoDockBtn" title="Toggle Auto-Play Both Sides [B]">
+                🤖 Auto <kbd>B</kbd>
+            </button>
+        </div>
+    </footer>
+
+    <!-- SLIDE-OVER SETTINGS & COMMENTARY DRAWER (Closed by default — zero clutter!) -->
+    <aside class="drawer hidden" id="menuDrawer">
+        <div class="drawer-head">
+            <h3>⚙️ Match Studio</h3>
+            <button class="drawer-close" id="drawerCloseBtn" title="Close Menu">✕</button>
+        </div>
+
+        <section class="drawer-sec">
+            <div class="sec-title">CHOOSE YOUR SIDE</div>
+            <div class="legend-cards">
+                <button class="legend-card messi active" id="pickMessiCard" data-legend="messi">
+                    <div class="legend-avatar-wrap">
+                        <img src="messi.jpg" alt="Lionel Messi" class="legend-avatar">
+                        <span class="jersey-tag">10</span>
+                    </div>
+                    <strong>MESSI</strong>
+                    <small>✨ Curve + Dribble</small>
+                </button>
+                <button class="legend-card ronaldo" id="pickRonaldoCard" data-legend="ronaldo">
+                    <div class="legend-avatar-wrap">
+                        <img src="ronaldo.jpg" alt="Cristiano Ronaldo" class="legend-avatar">
+                        <span class="jersey-tag">7</span>
+                    </div>
+                    <strong>RONALDO</strong>
+                    <small>🔥 Power + Pace</small>
+                </button>
+            </div>
+            <div class="signature-box" id="signatureBox">
+                <strong>✨ LA PULGA CURVE:</strong> Wicked banana curveball + silky speed burst!
+            </div>
+        </section>
+
+        <section class="drawer-sec">
+            <div class="sec-row">
+                <span class="sec-title">AI SKILL LEVEL</span>
+                <button class="cpu-toggle-btn" id="cpuBattleBtn">
+                    🤖 Auto Both: <b id="cpuBattleState">OFF</b>
+                </button>
+            </div>
+            <div class="diff-pills">
+                <button class="diff-pill" data-diff="rookie">Rookie</button>
+                <button class="diff-pill active" data-diff="pro">Pro</button>
+                <button class="diff-pill" data-diff="goat">GOAT 🐐</button>
+            </div>
+        </section>
+
+        <section class="drawer-sec">
+            <div class="sec-row">
+                <span class="sec-title">🏆 ALL-TIME GOAT TALLY</span>
+                <button class="reset-mini-btn" id="resetTallyBtn">Reset</button>
+            </div>
+            <div class="tally-row">
+                <div class="tally-box messi-t">
+                    <span>🔵 MESSI</span>
+                    <strong id="tallyMessi">0</strong>
+                </div>
+                <div class="tally-box ronaldo-t">
+                    <span>🔴 RONALDO</span>
+                    <strong id="tallyRonaldo">0</strong>
+                </div>
+            </div>
+            <div class="tele-grid">
+                <div class="tele-box"><span>Shots</span><strong id="statShots" class="gold">0</strong></div>
+                <div class="tele-box"><span>Saves</span><strong id="statSaves" class="cyan">0</strong></div>
+            </div>
+        </section>
+
+        <section class="drawer-sec">
+            <div class="sec-title">🎙️ LIVE COMMENTARY</div>
+            <ul class="highlight-feed" id="highlightFeed"></ul>
+        </section>
+
+        <section class="drawer-sec shortcuts-note">
+            <kbd>WASD</kbd>/<kbd>Arrows</kbd>/<b>Drag</b> Move • <kbd>Space</kbd> Shoot/Ult • <kbd>Q</kbd> Dash • <kbd>E</kbd> Shield • <kbd>B</kbd> Auto Both • <kbd>K</kbd> Pause/Resume • <kbd>R</kbd> Restart • <kbd>Backspace</kbd> Stop • <kbd>X</kbd> Swap • <kbd>T</kbd> Stadium • <kbd>F</kbd> Fullscreen
+        </section>
+    </aside>
+
+    <!-- PAUSE / STOP OVERLAY -->
+    <div class="overlay-screen hidden" id="pauseOverlay">
+        <div class="modal-card pause-card">
+            <div class="pause-emoji" id="pauseOverlayEmoji">⏸️</div>
+            <h2 id="pauseOverlayTitle">MATCH PAUSED</h2>
+            <p class="modal-sub" id="pauseOverlaySub">Half-time breather — resume the GOAT clash right where you left off!</p>
+            <div class="pause-actions-stack">
+                <button class="primary-launch-btn" id="resumeOverlayBtn">▶️ RESUME MATCH <kbd>K</kbd></button>
+                <div class="pause-secondary-row">
+                    <button class="pause-sec-btn" id="restartOverlayBtn">🔄 Restart <kbd>R</kbd></button>
+                    <button class="pause-sec-btn stop-accent" id="stopOverlayBtn">⏹️ Stop</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- START / PICK YOUR GOAT MODAL OVERLAY -->
+    <div class="overlay-screen" id="startOverlay">
+        <div class="modal-card">
+            <div class="vs-hero-row">
+                <div class="hero-pick active" id="modalPickMessi" data-legend="messi">
+                    <img src="messi.jpg" alt="Messi">
+                    <span class="hero-num messi-num">LM10</span>
+                    <strong>MESSI</strong>
+                    <small>Banana Curve</small>
+                </div>
+                <div class="vs-bolt">VS</div>
+                <div class="hero-pick" id="modalPickRonaldo" data-legend="ronaldo">
+                    <img src="ronaldo.jpg" alt="Ronaldo">
+                    <span class="hero-num ronaldo-num">CR7</span>
+                    <strong>RONALDO</strong>
+                    <small>Knuckle Rocket</small>
+                </div>
+            </div>
+
+            <h2>MESSI vs RONALDO CLASH</h2>
+            <p class="modal-sub" id="startModalSub">Move with <b>WASD / Arrows / Mouse Drag</b> • Shoot &amp; fire <b>Super Shots</b> with <kbd>Space</kbd> or Click!</p>
+
+            <button class="primary-launch-btn" id="kickoffBtn">
+                ⚽ KICK OFF MATCH! <kbd>Space</kbd>
+            </button>
+            <button class="secondary-swap-btn" id="startCpuLiveBtn">
+                🤖 Auto-Play Both Sides (Messi AI vs Ronaldo AI)
+            </button>
+        </div>
+    </div>
+
+    <!-- FULL-TIME / MATCH SUMMARY OVERLAY -->
+    <div class="overlay-screen hidden" id="gameOverOverlay">
+        <div class="modal-card">
+            <div class="winner-portrait-wrap">
+                <img src="messi.jpg" alt="Winner" id="winnerPortraitImg">
+                <span class="winner-crown">👑</span>
+            </div>
+            <h2 id="goTitle">MESSI IS THE GOAT! 👑</h2>
+            <p class="modal-sub" id="goSub">An unforgettable El Clásico thriller!</p>
+
+            <div class="final-score-pill">
+                <span id="fsLeftName">MESSI</span>
+                <strong id="fsScoreText">3 - 2</strong>
+                <span id="fsRightName">RONALDO</span>
+            </div>
+
+            <div class="summary-grid">
+                <div class="sum-box">
+                    <span>SHOTS FIRED</span>
+                    <strong id="finalShotsVal">0</strong>
+                </div>
+                <div class="sum-box">
+                    <span>HERO SAVES</span>
+                    <strong class="cyan" id="finalSavesVal">0</strong>
+                </div>
+                <div class="sum-box">
+                    <span>SUPER SHOTS</span>
+                    <strong class="gold" id="finalUltsVal">0</strong>
+                </div>
+                <div class="sum-box">
+                    <span>GOAT WINS</span>
+                    <strong class="pink" id="finalTrophyVal">0 - 0</strong>
+                </div>
+            </div>
+
+            <div class="go-btn-row">
+                <button class="primary-launch-btn" id="playAgainBtn">
+                    🔄 REMATCH! <kbd>Space</kbd>
+                </button>
+                <button class="secondary-swap-btn" id="goSwapLegendBtn">
+                    ⇄ Switch to Ronaldo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/legends.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/background-runtime.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
